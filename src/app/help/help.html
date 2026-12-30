@@ -14,10 +14,16 @@
 
       <!-- TABS / NAVIGATION -->
       <nav class="help-nav">
-        <a [href]="'/bantuan/kontak'" class="help-tab" [class.active]="currentSection() === 'kontak'">Kontak Kami</a>
-        <a [href]="'/bantuan/laporan'" class="help-tab" [class.active]="currentSection() === 'laporan'">Laporan Pembajakan</a>
-        <a [href]="'/bantuan/kebijakan'" class="help-tab" [class.active]="currentSection() === 'kebijakan'">Kebijakan & Privasi</a>
+        <a routerLink="/bantuan/kontak" class="help-tab" [class.active]="currentSection() === 'kontak'">Kontak Kami</a>
+        <a routerLink="/bantuan/laporan" class="help-tab" [class.active]="currentSection() === 'laporan'">Laporan Pembajakan</a>
+        <a routerLink="/bantuan/kebijakan" class="help-tab" [class.active]="currentSection() === 'kebijakan'">Kebijakan & Privasi</a>
       </nav>
+
+      @if (feedbackMsg()) {
+        <div style="margin: 1rem 0; padding: 0.9rem 1.2rem; border-radius: 10px; background: #dcfce7; color: #166534; font-weight: 600;">
+          ✓ {{ feedbackMsg() }}
+        </div>
+      }
 
       <!-- CONTENT PANELS -->
       <div class="help-content-wrap">

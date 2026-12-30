@@ -8,8 +8,9 @@ import {
   PLATFORM_ID,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NewsService, Article } from '../news.service';
+import { AutomationService } from '../automation.service';
 import { NavbarComponent } from '../navbar/navbar';
 import { finalize } from 'rxjs';
 
@@ -20,38 +21,37 @@ export interface HeroSlide extends Article {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [CommonModule, RouterLink, NavbarComponent],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly newsService = inject(NewsService);
+  private readonly automationService = inject(AutomationService);
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly year = new Date().getFullYear();
 
   // Signals for state management
   readonly articles = signal<Article[]>([]);
+  readonly popularFromDb = signal<Article[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly subscribeEmail = signal('');
+  readonly subscribeStatus = signal<string | null>(null);
+  readonly subscribeLoading = signal(false);
 
-  readonly breakingNews: string[] = [
-    '🔴 LIVE: Timnas Indonesia lolos ke babak 3 Kualifikasi Piala Dunia 2026',
-    '⚡ BMKG: Waspada cuaca ekstrem di Jabodetabek hari ini',
-    '📈 Saham BREN naik 12% di tengah sentimen positif pasar modal',
-    '🗳️ KPU umumkan jadwal resmi Pilkada serentak 2025',
-    '✈️ Garuda Indonesia buka rute baru Jakarta-Osaka mulai Mei 2024',
-  ];
-
-  readonly heroSlides = computed<HeroSlide[]>(() => 
+  readonly heroSlides = computed<HeroSlide[]>(() =>
     this.articles().slice(0, 3).map((a) => ({
       ...a,
       label: 'Headline',
     }))
   );
 
-  readonly popularNews = computed(() => this.articles().slice(3, 6));
+  readonly popularNews = computed(() =>
+    this.popularFromDb().length > 0 ? this.popularFromDb().slice(0, 3) : this.articles().slice(3, 6)
+  );
   readonly recommendations = computed(() => this.articles());
 
   readonly footerExplore = [
@@ -119,7 +119,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set(null);
 
-    this.newsService.getLatestNews().pipe(
+    this.newsService.getLatestNews(40).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: (data) => {
@@ -133,6 +133,33 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.error.set('Terjadi kesalahan saat memuat data berita.');
         console.error(err);
       }
+    });
+
+    this.newsService.getPopularNews(3).subscribe({
+      next: (pop) => this.popularFromDb.set(pop),
+      error: () => {},
+    });
+  }
+
+  onSubscribeSubmit(event: Event): void {
+    event.preventDefault();
+    const email = this.subscribeEmail().trim();
+    if (!email || !email.includes('@')) {
+      this.subscribeStatus.set('Masukkan alamat email yang valid.');
+      return;
+    }
+    this.subscribeLoading.set(true);
+    this.subscribeStatus.set(null);
+    this.automationService.subscribeEmail(email).pipe(
+      finalize(() => this.subscribeLoading.set(false))
+    ).subscribe({
+      next: () => {
+        this.subscribeStatus.set('Berhasil berlangganan digest berita otomatis!');
+        this.subscribeEmail.set('');
+      },
+      error: (err) => {
+        this.subscribeStatus.set(err?.error?.detail || 'Backend offline. Jalankan py main.py --serve terlebih dahulu.');
+      },
     });
   }
 

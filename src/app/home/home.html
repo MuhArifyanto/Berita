@@ -1,26 +1,6 @@
 <div class="home">
 
-  <!-- Breaking News Ticker -->
-  <div class="ticker-wrap" aria-label="Berita terkini">
-    <div class="ticker__label">
-      <span class="ticker__live-dot"></span>
-      TERKINI
-    </div>
-    <div class="ticker__track-wrap">
-      <div class="ticker__track">
-        @for (item of breakingNews; track item) {
-          <span class="ticker__item">{{ item }}</span>
-          <span class="ticker__sep" aria-hidden="true">•</span>
-        }
-        @for (item of breakingNews; track item + '_dup') {
-          <span class="ticker__item">{{ item }}</span>
-          <span class="ticker__sep" aria-hidden="true">•</span>
-        }
-      </div>
-    </div>
-  </div>
-
-  <!-- Navbar Component -->
+  <!-- Navbar Component (sudah termasuk animated Breaking News Ticker di atasnya) -->
   <app-navbar></app-navbar>
 
   <main>
@@ -72,10 +52,10 @@
                   <time [attr.datetime]="currentHero().isoDate">{{ currentHero().date }}</time>
                 </div>
                 <div style="display:flex; gap:1rem">
-                    <a class="hero__cta" [href]="'/berita/' + currentHero().id">
+                    <a class="hero__cta" [routerLink]="['/berita', currentHero().id]">
                       Detail Berita
                     </a>
-                    <a class="hero__cta" style="background:#fff; color:var(--blue); border:1px solid var(--blue); box-shadow:none" [href]="currentHero().link" target="_blank">
+                    <a class="hero__cta" style="background:#fff; color:var(--blue); border:1px solid var(--blue); box-shadow:none" [href]="currentHero().link" target="_blank" rel="noopener noreferrer">
                       Sumber Asli ↗
                     </a>
                 </div>
@@ -218,7 +198,7 @@
             <div class="rec-grid">
               @for (item of pagedRecommendations(); track item.id) {
                 <article class="rec-card">
-                  <a class="rec-card__link" [href]="'/berita/' + item.id">
+                  <a class="rec-card__link" [routerLink]="['/berita', item.id]">
                     <div class="rec-card__img-wrap">
                       <img class="rec-card__img" [src]="item.image.large" [alt]="item.title" width="400" height="260" loading="lazy" (error)="handleImageError($event)" />
                       <span class="rec-card__cat" [style.background]="getCategoryColor(item.category)">{{ item.category }}</span>
@@ -296,7 +276,7 @@
             <p class="promo__sub">
               Di tengah suhu dingin Bromo, hidangan tradisional seperti nasi aron hingga wedang jahe menjadi daya tarik tersendiri wisatawan.
             </p>
-            <a href="/berita/promo-malang" class="promo__cta">Pelajari Lebih Lanjut →</a>
+            <a routerLink="/studio" class="promo__cta">Buka Automation Studio &amp; OCR/VLM →</a>
           </div>
           <div class="promo__polaroids" aria-hidden="true">
             <div class="polaroid polaroid--1">
@@ -343,19 +323,19 @@
         </a>
         <p class="footer__tagline">Portal berita terpercaya &amp; terkini untuk Indonesia.</p>
         <p class="footer__copy">© {{ year }} Berita Kini. Hak cipta dilindungi.</p>
-        <p class="footer__social-label">Ikuti Kami</p>
+        <p class="footer__social-label">Akses Cepat</p>
         <div class="footer__social">
-          <a class="social-btn" href="#" aria-label="YouTube">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.5 31.5 0 0 0 0 12a31.5 31.5 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1 31.5 31.5 0 0 0 .5-5.8 31.5 31.5 0 0 0-.5-5.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+          <a class="social-btn" routerLink="/studio" aria-label="Buka Automation Studio" title="Automation Studio & OCR/VLM">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
           </a>
-          <a class="social-btn" href="#" aria-label="Instagram">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1.5" fill="currentColor" stroke="none"/></svg>
+          <a class="social-btn" routerLink="/kategori/nasional" aria-label="Berita Nasional" title="Kategori Nasional">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
           </a>
-          <a class="social-btn" href="#" aria-label="Facebook">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3 1.79-4.66 4.53-4.66 1.31 0 2.68.23 2.68.23v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.26h3.32l-.53 3.49h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>
+          <a class="social-btn" routerLink="/kategori/teknologi" aria-label="Berita Teknologi" title="Kategori Teknologi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
           </a>
-          <a class="social-btn" href="#" aria-label="Twitter / X">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <a class="social-btn" routerLink="/bantuan/kontak" aria-label="Kontak Redaksi" title="Kontak Kami">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
           </a>
         </div>
       </div>
@@ -364,7 +344,7 @@
         <h3 class="footer__heading">Telusuri</h3>
         <ul class="footer__list">
           @for (x of footerExplore; track x.label) {
-            <li><a [href]="x.link">{{ x.label }}</a></li>
+            <li><a [routerLink]="x.link">{{ x.label }}</a></li>
           }
         </ul>
       </div>
@@ -373,7 +353,7 @@
         <h3 class="footer__heading">Bantuan</h3>
         <ul class="footer__list">
           @for (x of footerHelp; track x.label) {
-            <li><a [href]="x.link">{{ x.label }}</a></li>
+            <li><a [routerLink]="x.link">{{ x.label }}</a></li>
           }
         </ul>
       </div>
@@ -381,14 +361,28 @@
       <div class="footer__subscribe">
         <h3 class="footer__heading">Berlangganan Berita Terbaru</h3>
         <p class="footer__subscribe-desc">Dapatkan rangkuman berita penting langsung di inbox Anda.</p>
-        <form class="subscribe" (submit)="$event.preventDefault()">
-          <input type="email" class="subscribe__input" placeholder="Alamat email Anda" autocomplete="email" />
-          <button type="submit" class="subscribe__btn" aria-label="Berlangganan">
+        <form class="subscribe" (submit)="onSubscribeSubmit($event)">
+          <input
+            type="email"
+            class="subscribe__input"
+            placeholder="Alamat email Anda"
+            autocomplete="email"
+            [value]="subscribeEmail()"
+            (input)="subscribeEmail.set($any($event.target).value)"
+            required
+          />
+          <button type="submit" class="subscribe__btn" [disabled]="subscribeLoading()" aria-label="Berlangganan">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
             </svg>
           </button>
         </form>
+        @if (subscribeStatus()) {
+          <p style="font-size:0.8rem; margin-top:0.5rem; color:#93c5fd;">{{ subscribeStatus() }}</p>
+        }
+        <a routerLink="/langganan" style="display:inline-block; margin-top:0.55rem; font-size:0.8rem; color:#93c5fd; text-decoration:none; font-weight:600;">
+          ⚙ Atur topik &amp; keyword pilihan →
+        </a>
       </div>
     </div>
 
@@ -396,9 +390,9 @@
       <div class="container footer__bottom-inner">
         <p>Portal berita digital Indonesia • Dibuat dengan ❤️</p>
         <div class="footer__bottom-links">
-          <a href="#">Privasi</a>
-          <a href="#">Syarat &amp; Ketentuan</a>
-          <a href="#">Sitemap</a>
+          <a routerLink="/bantuan/kebijakan">Privasi</a>
+          <a routerLink="/bantuan/kontak">Kontak</a>
+          <a routerLink="/studio">Studio AI</a>
         </div>
       </div>
     </div>

@@ -1,79 +1,113 @@
-# 📰 Berita Kini — Portal Berita Terkini Indonesia
+# 📰 Berita Kini — Portal Berita & Automation Studio (UAS Automation Systems)
 
-**Berita Kini** adalah aplikasi web portal berita modern berbasis **Angular 21**. Aplikasi ini menyajikan berita terbaru dari berbagai kategori secara real-time dengan antarmuka yang bersih, responsif, dan performa tinggi yang dioptimalkan untuk kecepatan akses dan SEO.
-
-![Thumbnail Placeholder](https://via.placeholder.com/1200x600/1e88e5/ffffff?text=Berita+Kini+News+Portal)
-
-## ✨ Fitur Utama
-
-- **Real-time News Feed**: Menampilkan berita terbaru langsung dari API CNN Indonesia melalui `berita-indo-api-next.vercel.app`.
-- **Navigasi Kategori**: Dukungan penuh untuk kategori utama (Nasional, Internasional, Ekonomi, Olahraga, Teknologi, dll) dengan sistem fallback kategori jika endpoint spesifik tidak tersedia.
-- **Pencarian Cerdas**:
-  - **Global Search**: Modal pencarian di navbar yang memproses seluruh data berita terbaru secara real-time.
-  - **Category Search**: Filter instan di dalam setiap kategori untuk memudahkan pembaca menemukan topik spesifik.
-- **Halaman Detail Artikel**: Layout premium dengan sidebar "Berita Terkait" yang dinamis berdasarkan konten yang sedang dibaca.
-- **Sistem Komentar Interaktif**:
-  - **Generated Comments**: Menghasilkan komentar otomatis yang cerdas dan relevan berdasarkan *keyword* judul dan kategori artikel.
-  - **User Posting**: Fitur untuk menulis komentar langsung yang akan muncul secara instan di dalam sesi baca pengguna.
-- **Breaking News Ticker**: Baris berita berjalan di header untuk update informasi paling kritis.
-- **Social Sharing**: Integrasi tombol berbagi ke Facebook, Twitter (X), dan WhatsApp dengan metadata judul & URL yang sudah terenkripsi.
-- **Full Responsive & Premium UI**: Desain menggunakan standar estetika modern (glassmorphism, subtle gradients, micro-animations) yang optimal di mobile hingga desktop lebar (max 1280px).
-
-## 🚀 Arsitektur & Teknologi
-
-Proyek ini dibangun dengan pendekatan modern menggunakan fitur-fitur terbaru dari ekosistem Angular:
-
-- **State Management (Signals)**: Menggunakan `signal`, `computed`, dan `effect` untuk manajemen state yang efisien tanpa perlu overhead dari RxJS yang berlebihan untuk data sederhana.
-- **Server-Side Rendering (SSR) & Hydration**:
-  - Mendukung rendering di sisi server untuk optimasi SEO (Meta Tags, Title).
-  - Menggunakan `isPlatformBrowser` guard untuk menangani objek global seperti `window` dan `localStorage` agar tidak menyebabkan error selama proses render di server (Node.js).
-- **Service Layer & Caching**:
-  - `NewsService` mengelola pengambilan data, pemetaan ID artikel yang konsisten, dan deteksi kategori otomatis dari URL berita.
-  - **Local Caching System**: Dilengkapi sistem cache dengan *Time-to-Live* (TTL) selama 10 menit untuk mengurangi beban request ke API dan mempercepat waktu muat halaman.
-- **Vanilla CSS Architecture**: Menggunakan sistem variabel CSS kustom untuk memudahkan kustomisasi desain global dan memastikan konsistensi layout di seluruh komponen.
-
-## 📁 Struktur Komponen
-
-Aplikasi ini menggunakan arsitektur **Standalone Components**:
-
-- `src/app/home`: Mengelola tampilan homepage, hero carousel, dan feed rekomendasi utama.
-- `src/app/category`: Menangani routing dinamis per kategori dan logika filtering data.
-- `src/app/news-detail`: Menangani render konten artikel, sistem komentar, dan sidebar rekomendasi terkait.
-- `src/app/navbar`: Komponen navigasi universal dengan integrasi modal pencarian global.
-- `src/app/help`: Halaman bantuan (Kontak, Kebijakan, Laporan) dengan antarmuka yang bersih.
-
-## 🛠️ Instalasi & Pengembangan
-
-### Prasyarat
-- [Node.js](https://nodejs.org/) (versi terbaru disarankan)
-- [Angular CLI](https://angular.dev/tools/cli)
-
-### Langkah-langkah
-1. **Clone & Install**:
-   ```bash
-   git clone https://github.com/username/berita-kini.git
-   cd berita-kini
-   npm install
-   ```
-
-2. **Jalankan Development Server**:
-   ```bash
-   ng serve
-   ```
-   Akses di: `http://localhost:4200`
-
-3. **Staging/Production Build**:
-   ```bash
-   ng build
-   ```
-
-## 📄 Lisensi & Kredit
-
-- **API Sumber**: [Berita Indo API](https://github.com/rizkysaputra/berita-indo-api).
-- **Icons**: SVG kustom terintegrasi langsung di template.
-- **Typography**: [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts.
+Project **News Article Scraper & Organizer** terintegrasi penuh yang menggabungkan **frontend Angular 21** (*Berita Kini*) dengan **backend & engine otomasi Python (FastAPI)** sesuai ketentuan **UAS Automation Systems — Universitas Pelita Bangsa (TA 2026/2027)**.
 
 ---
-*Proyek ini merupakan demonstrasi portofolio aplikasi portal berita modern dengan performa tinggi dan desain premium.*
 
-Dibuat dengan ❤️ oleh [Nama Anda]
+## ✨ Arsitektur Hybrid & Integrasi Wajib
+
+| Komponen / Chapter | Implementasi | File |
+|---|---|---|
+| **UTS — Scraping & Preprocessing** | Ambil berita multi-sumber RSS resmi (CNN Indonesia, Antara News, CNBC Indonesia + fallback API publik), validasi URL, bersihkan HTML, deduplikasi, normalisasi tanggal, klasifikasi kategori, sentimen, ekstraksi keyword, organisasi folder per tanggal/kategori | [scraper.py](modules/scraper.py), [preprocessing.py](modules/preprocessing.py), `data/raw_data.csv`, `data/processed_data.csv`, `data/organized/` |
+| **UTS — Backup Otomatis** | Online hot-backup SQLite (`sqlite3.backup`) & arsip ZIP aman (otomatis mengecualikan `.env` dan file kredensial) | [database.py](modules/database.py), `backup/database_backup.db`, `backup/backup_data.zip` |
+| **Ch. 14 — Excel (`OpenPyXL`)** | Generate `output/laporan.xlsx` (4 sheet: `Ringkasan` ber-rumus `COUNTA`/`COUNTIF`/`AVERAGE` + BarChart & PieChart, `Data Berita`, `Hasil OCR & VLM`, `Log Notifikasi`) + fungsi membaca kembali Excel | [excel_report.py](modules/excel_report.py) |
+| **Ch. 15 — Google Sheets (`gspread`)** | Sinkronisasi 2 arah: push berita/ringkasan/OCR ke spreadsheet online & tarik keyword alert dari tab `AlertKeywords` ke SQLite (otomatis mode *dry-run* jika belum ada `credentials.json`) | [google_sheets.py](modules/google_sheets.py) |
+| **Ch. 16 — SQLite (CRUD & JOIN)** | Skema relasional 9 tabel (`sources`, `categories`, `articles`, `comments`, `ocr_results`, `subscribers`, `alert_rules`, `scrape_logs`, `notification_logs`) dengan full CRUD & multi-table `JOIN` | [database.py](modules/database.py), `database/project.db` |
+| **Ch. 20 — Notifikasi Otomatis** | Alert otomatis saat berita baru cocok dengan keyword pantauan, digest email HTML via SMTP (+ lampiran `laporan.xlsx`), Telegram Bot API, dan log persisten `output/notification_log.txt` | [notification.py](modules/notification.py) |
+| **Ch. 22 — Hybrid OCR + Gemini VLM** | **Layer 1 (Wajib OCR Lokal):** OpenCV preprocessing + `pytesseract` → `output/hasil_ocr.txt`. **Layer 2 (Nilai Tambah Cloud):** Google Gemini Vision (`google-genai`) untuk pembacaan infografis, koreksi typo, output JSON terstruktur, perbandingan OCR vs VLM, dan pencocokan berita terkait di SQLite | [ocr.py](modules/ocr.py), `images/sample_01.png`–`sample_05.png` |
+| **Nilai Tambah — Automation Studio** | Halaman `/studio` di Angular 21 berisi Overview & Analitik, Lab Hybrid OCR vs VLM, Kontrol Pipeline/Excel/Backup, SQLite CRUD & JOIN Explorer, serta Manajemen Alert & Google Sheets | [studio.ts](src/app/studio/studio.ts) |
+
+---
+
+## 📁 Struktur Folder
+
+```text
+berita/
+├── main.py                    # FastAPI server (port 8000) & CLI runner
+├── requirements.txt           # Dependensi Python
+├── .env.example               # Template konfigurasi (tanpa rahasia)
+├── .gitignore                 # Mengabaikan .env, credentials.json, token.json, dll.
+├── modules/                   # Modul Python terintegrasi
+│   ├── config.py
+│   ├── scraper.py
+│   ├── preprocessing.py
+│   ├── database.py
+│   ├── excel_report.py
+│   ├── google_sheets.py
+│   ├── notification.py
+│   ├── ocr.py
+│   └── pipeline.py
+├── scripts/
+│   └── generate_samples.py    # Generator 5 gambar infografis demo OCR
+├── src/                       # Frontend Angular 21 (Berita Kini + /studio)
+├── data/                      # raw_data.csv, processed_data.csv, organized/
+├── database/                  # project.db
+├── images/                    # sample_01.png .. sample_05.png
+├── output/                    # laporan.xlsx, hasil_ocr.txt, notification_log.txt
+├── backup/                    # backup_data.zip, database_backup.db
+├── tests/                     # Pengujian otomatis pytest
+└── dokumentasi/               # screenshot/, link_video_demo.txt, laporan_uas.pdf
+```
+
+---
+
+## 🔐 Konfigurasi Keamanan (`.env`)
+
+Salin `.env.example` menjadi `.env`, lalu isi kredensial lokal Anda:
+```powershell
+Copy-Item .env.example .env
+```
+> **PENTING:** File `.env`, `credentials.json`, dan `token.json` otomatis diabaikan oleh `.gitignore` dan **tidak pernah disertakan** dalam `backup_data.zip` maupun berkas pengumpulan UAS.
+
+---
+
+## 🚀 Cara Menjalankan
+
+### 1. Instal Dependensi Python
+```powershell
+py -m pip install -r requirements.txt
+```
+
+Untuk mengaktifkan **Layer 1 OCR lokal (Tesseract)** di Windows:
+```powershell
+winget install --id UB-Mannheim.TesseractOCR
+```
+*(Jalankan di terminal biasa dan klik **Yes** pada dialog UAC Windows; setelah selesai, backend otomatis mendeteksi `C:\Program Files\Tesseract-OCR\tesseract.exe`.)*
+
+### 2. Jalankan Pipeline Otomasi (CLI)
+```powershell
+py main.py --pipeline          # Scrape -> CSV -> SQLite -> Alert -> Excel -> Sheets -> Backup
+py main.py --excel             # Buat ulang output/laporan.xlsx
+py main.py --sheets            # Sync Google Sheets 2 arah
+py main.py --ocr images/sample_01.png --mode hybrid_compare
+py main.py --backup            # Backup SQLite & ZIP aman
+```
+
+### 3. Jalankan Backend API & Frontend Web
+Terminal 1 (Python FastAPI di `http://localhost:8000`, Swagger docs di `/docs`):
+```powershell
+py main.py --serve
+```
+
+Terminal 2 (Angular 21 di `http://localhost:4200`):
+```powershell
+npm install
+npm start
+```
+Akses **Portal Berita** di `http://localhost:4200` dan **Automation Studio & Hybrid OCR/VLM Lab** di `http://localhost:4200/studio`.
+
+---
+
+## 🧪 Pengujian
+
+```powershell
+py -m pytest -v
+npm run build
+```
+
+---
+
+## 📄 Catatan Etika & Pengumpulan
+- Pengambilan data menggunakan RSS resmi publik (CNN Indonesia, Antara News, CNBC Indonesia) dengan `User-Agent` jelas, timeout, dan jeda antar-request.
+- Jangan sertakan `.env`, API key, password SMTP, atau `credentials.json` saat mengumpulkan tugas ke dosen.
+- Lengkapi `dokumentasi/laporan_uas.pdf`, `dokumentasi/screenshot/`, dan `dokumentasi/link_video_demo.txt` sebelum pengumpulan.

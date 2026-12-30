@@ -13,6 +13,18 @@ const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 /**
+ * Security response headers (P1 hardening)
+ */
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+/**
  * Example Express Rest API endpoints can be defined here.
  * Uncomment and define endpoints as necessary.
  *
@@ -23,6 +35,41 @@ const angularApp = new AngularNodeAppEngine();
  * });
  * ```
  */
+
+/**
+ * Reverse proxy /api/* -> Python FastAPI backend agar mode production SSR
+ * (`environment.prod.ts` apiBaseUrl: '/api') terhubung mulus ke backend.
+ */
+const apiOrigin = process.env['API_ORIGIN'] || 'http://127.0.0.1:8000';
+app.use('/api', async (req, res) => {
+  try {
+    const targetUrl = new URL(req.originalUrl, apiOrigin);
+    const headers: Record<string, string> = {};
+    for (const key of ['content-type', 'accept', 'x-admin-key', 'x-request-id']) {
+      const val = req.headers[key];
+      if (typeof val === 'string') headers[key] = val;
+    }
+    const init: RequestInit = { method: req.method, headers };
+    if (!['GET', 'HEAD'].includes(req.method.toUpperCase())) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      init.body = Buffer.concat(chunks);
+    }
+    const upstream = await fetch(targetUrl, init);
+    res.status(upstream.status);
+    upstream.headers.forEach((value, key) => {
+      if (!['transfer-encoding', 'content-encoding', 'content-length'].includes(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.send(buf);
+  } catch {
+    res.status(502).json({ detail: 'Backend Python FastAPI tidak dapat dijangkau.' });
+  }
+});
 
 /**
  * Serve static files from /browser

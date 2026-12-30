@@ -153,6 +153,13 @@ export class CategoryComponent implements OnInit {
     return map[category] ?? '#1e88e5';
   }
 
+  handleImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img.src.includes('data:image')) return;
+    img.src =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500' viewBox='0 0 800 500'%3E%3Crect width='800' height='500' fill='%23f3f4f6'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='20' fill='%239ca3af'%3EBerita Kini%3C/text%3E%3C/svg%3E";
+  }
+
   getCategoryEmoji(slug: string): string {
     const map: Record<string, string> = {
       terbaru:       '🔥',

@@ -1,7 +1,8 @@
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, map, of, catchError, tap } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
+import { ADMIN_KEY_STORAGE, API_BASE_URL } from './automation.service';
 
 export interface Article {
   id: string;
@@ -13,13 +14,32 @@ export interface Article {
     small: string;
     large: string;
   };
-  // Compatibility fields for UI
   excerpt: string;
   category: string;
+  categorySlug?: string;
+  categoryColor?: string;
   date: string;
   author: string;
+  sourceName?: string;
+  sourceUrl?: string;
   readTime: number;
   tags: string[];
+  sentiment?: string;
+  sentimentScore?: number;
+  keywords?: string[];
+  viewCount?: number;
+  isBookmarked?: boolean;
+  aiSummary?: string;
+  commentCount?: number;
+}
+
+export interface CommentItem {
+  id: number;
+  article_id: string;
+  parent_id: number | null;
+  author_name: string;
+  body: string;
+  created_at: string;
 }
 
 interface ApiResponse {
@@ -28,89 +48,198 @@ interface ApiResponse {
   data: any[];
 }
 
+interface BackendArticlesResponse {
+  total: number;
+  items: Article[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class NewsService {
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly CACHE_KEY = 'berita_kini_cache_v2';
-  private readonly CACHE_EXPIRY = 600000; // 10 minutes
+  private readonly CACHE_KEY = 'berita_kini_cache_v3';
+  private readonly CACHE_EXPIRY = 180000; // 3 menit untuk fallback lokal
 
-  // Category to CNN News endpoint mapping
   private readonly categoryEndpointMap: Record<string, string> = {
-    terbaru:        '',          // root → /api/cnn-news
-    nasional:       'nasional',
-    internasional:  'internasional',
-    ekonomi:        'ekonomi',
-    olahraga:       'olahraga',
-    hiburan:        'hiburan',
-    teknologi:      'teknologi',
-    // Fallbacks for categories not in CNN API
-    politik:        'nasional',
-    kesehatan:      'gaya-hidup',
-    otomotif:       'ekonomi',
-    'gaya-hidup':   'gaya-hidup',
-    'gaya hidup':   'gaya-hidup',
+    terbaru: '',
+    nasional: 'nasional',
+    internasional: 'internasional',
+    ekonomi: 'ekonomi',
+    olahraga: 'olahraga',
+    hiburan: 'hiburan',
+    teknologi: 'teknologi',
+    politik: 'nasional',
+    kesehatan: 'gaya-hidup',
+    otomotif: 'ekonomi',
+    'gaya-hidup': 'gaya-hidup',
+    'gaya hidup': 'gaya-hidup',
   };
 
-  // CNN URL path segments → display labels
   private readonly urlCategoryMap: Record<string, string> = {
-    'nasional':       'Nasional',
-    'internasional':  'Internasional',
-    'ekonomi':        'Ekonomi',
-    'olahraga':       'Olahraga',
-    'hiburan':        'Hiburan',
-    'teknologi':      'Teknologi',
-    'gaya-hidup':     'Gaya Hidup',
-    'otomotif':       'Otomotif',
-    'images':         'Foto',
-    'video':          'Video',
+    nasional: 'Nasional',
+    internasional: 'Internasional',
+    ekonomi: 'Ekonomi',
+    olahraga: 'Olahraga',
+    hiburan: 'Hiburan',
+    teknologi: 'Teknologi',
+    'gaya-hidup': 'Gaya Hidup',
+    otomotif: 'Otomotif',
+    images: 'Foto',
+    video: 'Video',
   };
 
-  getLatestNews(): Observable<Article[]> {
-    return this.getNewsByCategory('terbaru');
+  private isBrowser(): boolean {
+    return isPlatformBrowser(this.platformId);
   }
 
-  getNewsByCategory(category: string): Observable<Article[]> {
-    const normalizedCategory = category.toLowerCase().trim();
-    const cacheKey = `${this.CACHE_KEY}_${category}`;
+  /** Mengambil berita terbaru dari SQLite backend Python, fallback ke API CNN publik bila offline. */
+  getLatestNews(limit = 40): Observable<Article[]> {
+    return this.getArticlesFromBackend({ sort: 'latest', limit }).pipe(
+      map((items) => {
+        if (items.length === 0) throw new Error('empty-backend');
+        return items;
+      }),
+      catchError(() => this.fetchFromPublicApi('', 'terbaru'))
+    );
+  }
+
+  /** Mengambil berita terpopuler berdasarkan view_count asli di SQLite. */
+  getPopularNews(limit = 5): Observable<Article[]> {
+    return this.getArticlesFromBackend({ sort: 'popular', limit }).pipe(
+      map((items) => {
+        if (items.length === 0) throw new Error('empty-backend');
+        return items;
+      }),
+      catchError(() => this.getLatestNews(20).pipe(map((arr) => arr.slice(3, 3 + limit))))
+    );
+  }
+
+  getNewsByCategory(category: string, limit = 40): Observable<Article[]> {
+    const normalized = category.toLowerCase().trim();
+    if (normalized === 'terbaru') {
+      return this.getLatestNews(limit);
+    }
+    return this.getArticlesFromBackend({ category: normalized, sort: 'latest', limit }).pipe(
+      map((items) => {
+        if (items.length === 0) throw new Error('empty-category');
+        return items;
+      }),
+      catchError(() => this.fetchCategoryFromPublicApi(normalized))
+    );
+  }
+
+  searchNews(query: string): Observable<Article[]> {
+    const q = (query || '').trim();
+    if (q.length < 2) return of([]);
+    return this.getArticlesFromBackend({ search: q, limit: 25 }).pipe(
+      catchError(() =>
+        this.getLatestNews().pipe(
+          map((articles) =>
+            articles.filter(
+              (a) =>
+                a.title.toLowerCase().includes(q.toLowerCase()) ||
+                a.contentSnippet.toLowerCase().includes(q.toLowerCase()) ||
+                a.category.toLowerCase().includes(q.toLowerCase())
+            )
+          )
+        )
+      )
+    );
+  }
+
+  getArticleById(id: string, trackView = true): Observable<Article | undefined> {
+    if (!this.isBrowser()) {
+      return this.getLatestNews().pipe(map((list) => list.find((a) => a.id === id)));
+    }
+    return this.http.get<Article>(`${API_BASE_URL}/articles/${id}?track_view=${trackView}`).pipe(
+      catchError(() =>
+        this.findInFallbackCaches(id)
+      )
+    );
+  }
+
+  getComments(articleId: string): Observable<CommentItem[]> {
+    return this.http.get<CommentItem[]>(`${API_BASE_URL}/articles/${articleId}/comments`).pipe(
+      catchError(() => of([]))
+    );
+  }
+
+  addComment(articleId: string, authorName: string, body: string, parentId: number | null = null): Observable<CommentItem> {
+    return this.http.post<CommentItem>(`${API_BASE_URL}/articles/${articleId}/comments`, {
+      authorName,
+      body,
+      parentId,
+    });
+  }
+
+  private adminHeaders(): HttpHeaders {
+    if (!this.isBrowser()) return new HttpHeaders();
+    const key = sessionStorage.getItem(ADMIN_KEY_STORAGE) || '';
+    return key ? new HttpHeaders({ 'X-Admin-Key': key }) : new HttpHeaders();
+  }
+
+  deleteComment(commentId: number): Observable<any> {
+    return this.http.delete(`${API_BASE_URL}/comments/${commentId}`, { headers: this.adminHeaders() });
+  }
+
+  toggleBookmark(article: Article): Observable<Article> {
+    return this.http.put<Article>(
+      `${API_BASE_URL}/articles/${article.id}`,
+      { isBookmarked: !article.isBookmarked },
+      { headers: this.adminHeaders() }
+    );
+  }
+
+  private getArticlesFromBackend(params: {
+    category?: string;
+    search?: string;
+    sentiment?: string;
+    bookmarked?: boolean;
+    sort?: 'latest' | 'popular';
+    limit?: number;
+  }): Observable<Article[]> {
+    if (!this.isBrowser()) {
+      return of([]);
+    }
+    const query = new URLSearchParams();
+    if (params.category) query.set('category', params.category);
+    if (params.search) query.set('search', params.search);
+    if (params.sentiment) query.set('sentiment', params.sentiment);
+    if (params.bookmarked) query.set('bookmarked', 'true');
+    if (params.sort) query.set('sort', params.sort);
+    if (params.limit) query.set('limit', String(params.limit));
+
+    return this.http
+      .get<BackendArticlesResponse>(`${API_BASE_URL}/articles?${query.toString()}`)
+      .pipe(map((res) => (Array.isArray(res?.items) ? res.items : [])));
+  }
+
+  private fetchCategoryFromPublicApi(normalizedCategory: string): Observable<Article[]> {
+    const cacheKey = `${this.CACHE_KEY}_${normalizedCategory}`;
     const cached = this.getCache(cacheKey);
     if (cached) return of(cached);
 
-    // For 'terbaru', always use the main endpoint
-    if (normalizedCategory === 'terbaru') {
-      return this.fetchFromApi('', 'terbaru');
-    }
-
     const endpoint = this.categoryEndpointMap[normalizedCategory] ?? normalizedCategory;
     const url = `https://berita-indo-api-next.vercel.app/api/cnn-news/${endpoint}`;
-
-    // Try the specific category endpoint first, on error fallback to terbaru + filter
     return this.http.get<ApiResponse>(url).pipe(
-      map(res => {
-        if (!res || !Array.isArray(res.data) || res.data.length === 0) {
-          throw new Error('empty');
-        }
+      map((res) => {
+        if (!res || !Array.isArray(res.data) || res.data.length === 0) throw new Error('empty');
         return this.mapArticles(res.data.slice(0, 20), normalizedCategory);
       }),
-      tap(articles => this.setCache(articles, cacheKey)),
-      catchError(() => this.getFilteredFromTerbaru(normalizedCategory, cacheKey))
+      tap((articles) => this.setCache(articles, cacheKey)),
+      catchError(() =>
+        this.fetchFromPublicApi('', 'terbaru').pipe(
+          map((articles) => {
+            const label = this.getCategoryLabel(normalizedCategory);
+            const filtered = articles.filter((a) => a.category === label);
+            return filtered.length > 0 ? filtered : articles;
+          })
+        )
+      )
     );
   }
 
-  /** Fetch all terbaru and filter by the label matching the slug */
-  private getFilteredFromTerbaru(slug: string, cacheKey: string): Observable<Article[]> {
-    const label = this.getCategoryLabel(slug);
-    return this.fetchFromApi('', 'terbaru').pipe(
-      map(articles => {
-        if (slug === 'terbaru') return articles;
-        const filtered = articles.filter(a => a.category === label);
-        return filtered.length > 0 ? filtered : articles; // if no match, show all
-      }),
-      tap(articles => this.setCache(articles, cacheKey))
-    );
-  }
-
-  private fetchFromApi(endpoint: string, category: string): Observable<Article[]> {
+  private fetchFromPublicApi(endpoint: string, category: string): Observable<Article[]> {
     const cacheKey = `${this.CACHE_KEY}_${category}`;
     const cached = this.getCache(cacheKey);
     if (cached) return of(cached);
@@ -120,45 +249,38 @@ export class NewsService {
       : `https://berita-indo-api-next.vercel.app/api/cnn-news/${endpoint}`;
 
     return this.http.get<ApiResponse>(url).pipe(
-      map(res => {
+      map((res) => {
         if (!res || !Array.isArray(res.data)) return [];
         return this.mapArticles(res.data.slice(0, 20), category);
       }),
-      tap(articles => this.setCache(articles, cacheKey)),
-      catchError(err => {
+      tap((articles) => this.setCache(articles, cacheKey)),
+      catchError((err) => {
         console.error(`Error fetching "${category}":`, err);
         return of([]);
       })
     );
   }
 
-
-  searchNews(query: string): Observable<Article[]> {
-    if (!query || query.trim().length < 2) return of([]);
-    return this.getLatestNews().pipe(
-      map(articles => articles.filter(a =>
-        a.title.toLowerCase().includes(query.toLowerCase()) ||
-        a.contentSnippet.toLowerCase().includes(query.toLowerCase())
-      ))
-    );
-  }
-
-  getArticleById(id: string): Observable<Article | undefined> {
-    const cached = this.getCache(`${this.CACHE_KEY}_terbaru`);
-    if (cached) {
-      return of(cached.find(a => a.id === id));
+  private findInFallbackCaches(id: string): Observable<Article | undefined> {
+    if (this.isBrowser()) {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(this.CACHE_KEY)) continue;
+        const list = this.getCache(key);
+        const hit = list?.find((a) => a.id === id);
+        if (hit) return of(hit);
+      }
     }
-    return this.getLatestNews().pipe(
-      map(articles => articles.find(a => a.id === id))
+    return this.fetchFromPublicApi('', 'terbaru').pipe(
+      map((articles) => articles.find((a) => a.id === id))
     );
   }
 
-  private mapArticles(data: any[], category: string = 'terbaru'): Article[] {
+  private mapArticles(data: any[], category = 'terbaru'): Article[] {
     const fallbackLabel = this.getCategoryLabel(category);
     return data
-      .filter(item => item && item.title && item.link)
-      .map(item => {
-        // Auto-detect category from the article's own URL
+      .filter((item) => item && item.title && item.link)
+      .map((item) => {
         const detectedLabel = this.detectCategoryFromUrl(item.link) ?? fallbackLabel;
         return {
           id: this.makeId(item.link),
@@ -167,31 +289,29 @@ export class NewsService {
           contentSnippet: item.contentSnippet || '',
           isoDate: item.isoDate || new Date().toISOString(),
           image: item.image || { small: '', large: '' },
-          // Compatibility fields
           excerpt: item.contentSnippet || '',
           category: detectedLabel,
           date: item.isoDate
-            ? new Date(item.isoDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+            ? new Date(item.isoDate).toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })
             : '',
           author: 'CNN Indonesia',
-          readTime: item.contentSnippet
-            ? Math.max(1, Math.ceil(item.contentSnippet.length / 200))
-            : 2,
+          sourceName: 'CNN Indonesia',
+          readTime: item.contentSnippet ? Math.max(1, Math.ceil(item.contentSnippet.length / 200)) : 2,
           tags: ['CNN', detectedLabel],
+          sentiment: 'Netral',
         };
       });
   }
 
-  /** Detect category label by inspecting the CNN article URL path segments */
   private detectCategoryFromUrl(link: string): string | null {
     try {
-      const url = new URL(link);
-      const segments = url.pathname.split('/').filter(Boolean);
-      // CNN URL pattern: /category/sub-category/article-slug
+      const segments = new URL(link).pathname.split('/').filter(Boolean);
       for (const seg of segments) {
-        if (this.urlCategoryMap[seg]) {
-          return this.urlCategoryMap[seg];
-        }
+        if (this.urlCategoryMap[seg]) return this.urlCategoryMap[seg];
       }
     } catch {
       // ignore invalid URLs
@@ -199,18 +319,13 @@ export class NewsService {
     return null;
   }
 
-  /** Generate a short, URL-safe, consistent ID from a link string */
   private makeId(link: string): string {
-    // Simple numeric hash → base36 string, always consistent across SSR and browser
     let hash = 0;
     for (let i = 0; i < link.length; i++) {
-      const char = link.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash |= 0; // Convert to 32-bit integer
+      hash = (hash << 5) - hash + link.charCodeAt(i);
+      hash |= 0;
     }
-    // Make it always positive and pad to fixed length
-    const positive = (hash >>> 0).toString(36).padStart(7, '0');
-    return positive;
+    return (hash >>> 0).toString(36).padStart(7, '0');
   }
 
   private getCategoryLabel(category: string): string {
@@ -229,10 +344,6 @@ export class NewsService {
       'gaya hidup': 'Gaya Hidup',
     };
     return labels[category] ?? 'Terbaru';
-  }
-
-  private isBrowser(): boolean {
-    return isPlatformBrowser(this.platformId);
   }
 
   private getCache(key: string): Article[] | null {
@@ -254,12 +365,9 @@ export class NewsService {
   private setCache(articles: Article[], key: string): void {
     if (!this.isBrowser() || articles.length === 0) return;
     try {
-      localStorage.setItem(key, JSON.stringify({
-        timestamp: Date.now(),
-        articles,
-      }));
+      localStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), articles }));
     } catch {
-      // Ignore localStorage errors (e.g., storage full)
+      // ignore quota error
     }
   }
 }

@@ -65,6 +65,7 @@
                   width="800"
                   height="500"
                   [attr.loading]="i === 0 && currentPage() === 1 ? 'eager' : 'lazy'"
+                  (error)="handleImageError($event)"
                 />
                 <span class="art-card__cat" [style.background]="getCategoryColor(article.category)">
                   {{ article.category }}

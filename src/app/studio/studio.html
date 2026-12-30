@@ -1,0 +1,1010 @@
+<div class="studio-shell">
+  <app-navbar></app-navbar>
+
+  <div class="studio-layout">
+    <!-- Left Sidebar Navigation (Editorial / SaaS Console) -->
+    <aside class="sidebar" aria-label="Menu Studio">
+      <div class="sidebar__brand">
+        <span class="sidebar__eyebrow">Workspace</span>
+        <span class="sidebar__name">Berita Kini Studio</span>
+      </div>
+
+      <nav class="side-nav" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="side-nav__item"
+          [class.side-nav__item--active]="activeTab() === 'overview'"
+          (click)="switchTab('overview')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Ringkasan</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="side-nav__item"
+          [class.side-nav__item--active]="activeTab() === 'ocr'"
+          (click)="switchTab('ocr')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 7V5a2 2 0 0 1 2-2h2M20 7V5a2 2 0 0 0-2-2h-2M4 17v2a2 2 0 0 0 2 2h2M20 17v2a2 2 0 0 1-2 2h-2" />
+            <line x1="7" y1="12" x2="17" y2="12" />
+          </svg>
+          <span>OCR &amp; Vision</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="side-nav__item"
+          [class.side-nav__item--active]="activeTab() === 'pipeline'"
+          (click)="switchTab('pipeline')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+          <span>Pipeline &amp; File</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="side-nav__item"
+          [class.side-nav__item--active]="activeTab() === 'database'"
+          (click)="switchTab('database')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+          </svg>
+          <span>Basis Data</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          class="side-nav__item"
+          [class.side-nav__item--active]="activeTab() === 'alerts'"
+          (click)="switchTab('alerts')"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span>Notifikasi &amp; Sync</span>
+        </button>
+      </nav>
+
+      <!-- Compact System Status List -->
+      <div class="sidebar__section">
+        <span class="sidebar__label">Status Layanan</span>
+        <ul class="health-list">
+          <li>
+            <span class="dot" [class.dot--on]="backendOnline() === true" [class.dot--off]="backendOnline() === false"></span>
+            <span>Backend API</span>
+            <span class="health-val">{{ backendOnline() === true ? 'Aktif' : backendOnline() === false ? 'Mati' : '...' }}</span>
+          </li>
+          @if (analytics(); as an) {
+            <li>
+              <span class="dot" [class.dot--on]="an.ocr_engine.tesseract_available"></span>
+              <span>Tesseract OCR</span>
+              <span class="health-val">{{ an.ocr_engine.tesseract_available ? 'Aktif' : 'Off' }}</span>
+            </li>
+            <li>
+              <span class="dot" [class.dot--on]="an.integrations.gemini_configured"></span>
+              <span>Gemini VLM</span>
+              <span class="health-val">{{ an.integrations.gemini_configured ? 'Aktif' : 'Off' }}</span>
+            </li>
+            <li>
+              <span class="dot" [class.dot--on]="an.integrations.sheets_configured"></span>
+              <span>Google Sheets</span>
+              <span class="health-val">{{ an.integrations.sheets_configured ? 'Live' : 'Dry-run' }}</span>
+            </li>
+            <li>
+              <span class="dot" [class.dot--on]="an.integrations.smtp_configured"></span>
+              <span>SMTP Mail</span>
+              <span class="health-val">{{ an.integrations.smtp_configured ? 'Live' : 'Log' }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <!-- Understated Admin Session Card -->
+      <div class="sidebar__section sidebar__auth">
+        <div class="auth-head">
+          <span class="sidebar__label">Akses Admin</span>
+          <span class="dot" [class.dot--on]="adminUnlocked()"></span>
+        </div>
+
+        @if (!adminUnlocked()) {
+          <input
+            type="password"
+            class="input input--sm"
+            placeholder="ADMIN_API_KEY"
+            [ngModel]="adminKeyInput()"
+            (ngModelChange)="adminKeyInput.set($event)"
+            (keyup.enter)="unlockAdmin()"
+            aria-label="Admin API Key"
+          />
+          <button type="button" class="btn btn--secondary btn--full btn--sm" (click)="unlockAdmin()">
+            Buka Sesi Admin
+          </button>
+          <p class="auth-hint">Kunci hanya disimpan di sessionStorage tab ini.</p>
+        } @else {
+          <p class="auth-active">Sesi terverifikasi untuk operasi admin dan unduhan artefak.</p>
+          <div class="auth-actions">
+            <button type="button" class="btn btn--ghost btn--sm" (click)="triggerAnonymizePii()">Samarkan PII</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="lockAdmin()">Kunci</button>
+          </div>
+        }
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Flat Editorial Page Header -->
+      <header class="page-head">
+        <div>
+          <h1 class="page-head__title">
+            @switch (activeTab()) {
+              @case ('overview') { Ringkasan Operasional }
+              @case ('ocr') { Laboratorium OCR &amp; Vision }
+              @case ('pipeline') { Pipeline, Excel &amp; Backup }
+              @case ('database') { Basis Data SQLite }
+              @case ('alerts') { Notifikasi &amp; Google Sheets }
+            }
+          </h1>
+          <p class="page-head__sub">
+            @switch (activeTab()) {
+              @case ('overview') { Distribusi artikel, sentimen, dan artefak terbaru dari pipeline Berita Kini. }
+              @case ('ocr') { Perbandingan ekstraksi teks lokal Tesseract dengan Google Gemini VLM. }
+              @case ('pipeline') { Orkestrasi scraping, laporan OpenPyXL, riwayat eksekusi, dan rotasi backup. }
+              @case ('database') { Pengelolaan data CRUD dan pratinjau relasi JOIN 4 tabel di project.db. }
+              @case ('alerts') { Aturan kata kunci, sinkronisasi spreadsheet dua arah, subscriber, dan log kirim. }
+            }
+          </p>
+        </div>
+
+        <div class="page-head__actions">
+          <button type="button" class="btn btn--secondary" (click)="refreshAll()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            Muat Ulang
+          </button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="!!busyMessage() || backendOnline() === false"
+            (click)="triggerPipeline()"
+          >
+            Jalankan Pipeline
+          </button>
+        </div>
+      </header>
+
+      <!-- Runtime Notices -->
+      @if (backendOnline() === false) {
+        <div class="notice notice--warn">
+          <strong>Backend Python tidak terhubung.</strong> Jalankan <code>py main.py --serve</code> atau <code>.\start.ps1</code>, lalu klik <strong>Muat Ulang</strong>.
+        </div>
+      }
+
+      @if (busyMessage()) {
+        <div class="notice notice--info">
+          <span class="spinner"></span>
+          <span>{{ busyMessage() }}</span>
+        </div>
+      }
+
+      @if (pipelineStatus(); as ps) {
+        @if (ps.running) {
+          <div class="progress-panel">
+            <div class="progress-panel__head">
+              <span>Langkah {{ ps.step_index }} dari {{ ps.total_steps }} — {{ ps.step_label }}</span>
+              <span class="mono">{{ ps.progress_pct }}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" [style.width.%]="ps.progress_pct"></div>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- ==========================================
+           TAB 1: OVERVIEW & ANALYTICS
+           ========================================== -->
+      @if (activeTab() === 'overview' && analytics(); as an) {
+        <div class="stack">
+          <section class="metrics-row" aria-label="Metrik utama">
+            <article class="metric">
+              <span class="metric__label">Artikel Tersimpan</span>
+              <strong class="metric__value">{{ an.totals.articles }}</strong>
+              <span class="metric__meta">{{ an.totals.sources }} sumber media aktif</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label">Kategori Aktif</span>
+              <strong class="metric__value">{{ an.totals.categories }}</strong>
+              <span class="metric__meta">{{ an.totals.bookmarked }} ditandai bookmark</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label">Total Kunjungan</span>
+              <strong class="metric__value">{{ an.totals.total_views }}</strong>
+              <span class="metric__meta">{{ an.totals.comments }} komentar tersimpan</span>
+            </article>
+            <article class="metric">
+              <span class="metric__label">Arsip OCR &amp; VLM</span>
+              <strong class="metric__value">{{ an.totals.ocr_results }}</strong>
+              <span class="metric__meta">{{ an.totals.notifications }} log notifikasi</span>
+            </article>
+          </section>
+
+          <section class="two-col">
+            <article class="panel">
+              <div class="panel__head">
+                <h2>Distribusi Kategori</h2>
+                <span class="panel__meta">{{ an.by_category.length }} kategori</span>
+              </div>
+              @if (an.by_category.length === 0) {
+                <p class="empty-note">Belum ada artikel. Jalankan pipeline untuk mengambil feed RSS terbaru.</p>
+              } @else {
+                <div class="bar-list">
+                  @for (cat of an.by_category; track cat.slug) {
+                    <div class="bar-row">
+                      <span class="bar-row__label">{{ cat.name }}</span>
+                      <div class="bar-row__track">
+                        <div class="bar-row__fill" [style.width.%]="(cat.count / maxCategoryCount()) * 100" [style.background]="cat.color"></div>
+                      </div>
+                      <span class="bar-row__val">{{ cat.count }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+
+            <article class="panel">
+              <div class="panel__head">
+                <h2>Sentimen &amp; Sumber</h2>
+                <span class="panel__meta">Analisis otomatis</span>
+              </div>
+              <div class="sentiment-list">
+                @for (s of an.by_sentiment; track s.label) {
+                  <div class="sent-row">
+                    <div class="sent-row__head">
+                      <span class="sent-label">
+                        <span class="dot" [style.background]="sentimentColor(s.label)"></span>
+                        {{ s.label }}
+                      </span>
+                      <span class="mono muted">{{ s.count }} ({{ ((s.count / totalSentiment()) * 100).toFixed(0) }}%)</span>
+                    </div>
+                    <div class="bar-row__track">
+                      <div class="bar-row__fill" [style.width.%]="(s.count / totalSentiment()) * 100" [style.background]="sentimentColor(s.label)"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="divider"></div>
+              <h3 class="sub-heading">Volume per Media</h3>
+              <div class="bar-list">
+                @for (src of an.by_source; track src.name) {
+                  <div class="bar-row">
+                    <span class="bar-row__label">{{ src.name }}</span>
+                    <div class="bar-row__track">
+                      <div class="bar-row__fill" [style.width.%]="(src.count / maxSourceCount()) * 100" style="background:#334155"></div>
+                    </div>
+                    <span class="bar-row__val">{{ src.count }}</span>
+                  </div>
+                }
+              </div>
+            </article>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Kata Kunci Dominan</h2>
+              <span class="panel__meta">Ekstraksi frekuensi judul &amp; ringkasan</span>
+            </div>
+            <div class="kw-list">
+              @for (k of an.top_keywords; track k.keyword) {
+                <span class="kw-tag">
+                  <span>{{ k.keyword }}</span>
+                  <span class="kw-tag__count">{{ k.count }}</span>
+                </span>
+              }
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Artefak Output &amp; Backup</h2>
+              <span class="panel__meta">Memerlukan sesi Admin aktif untuk mengunduh</span>
+            </div>
+            <div class="artifact-list">
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['excel']?.exists" (click)="downloadArtifact('excel', 'laporan.xlsx')">
+                <span class="mono">output/laporan.xlsx</span>
+                <span class="artifact-size">{{ an.files['excel']?.exists ? formatBytes(an.files['excel']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['raw_csv']?.exists" (click)="downloadArtifact('raw-csv', 'raw_data.csv')">
+                <span class="mono">data/raw_data.csv</span>
+                <span class="artifact-size">{{ an.files['raw_csv']?.exists ? formatBytes(an.files['raw_csv']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['processed_csv']?.exists" (click)="downloadArtifact('processed-csv', 'processed_data.csv')">
+                <span class="mono">data/processed_data.csv</span>
+                <span class="artifact-size">{{ an.files['processed_csv']?.exists ? formatBytes(an.files['processed_csv']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['ocr_txt']?.exists" (click)="downloadArtifact('ocr-txt', 'hasil_ocr.txt')">
+                <span class="mono">output/hasil_ocr.txt</span>
+                <span class="artifact-size">{{ an.files['ocr_txt']?.exists ? formatBytes(an.files['ocr_txt']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['notification_log']?.exists" (click)="downloadArtifact('notification-log', 'notification_log.txt')">
+                <span class="mono">output/notification_log.txt</span>
+                <span class="artifact-size">{{ an.files['notification_log']?.exists ? formatBytes(an.files['notification_log']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['zip_backup']?.exists" (click)="downloadArtifact('backup-zip', 'backup_data.zip')">
+                <span class="mono">backup/backup_data.zip</span>
+                <span class="artifact-size">{{ an.files['zip_backup']?.exists ? formatBytes(an.files['zip_backup']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+              <button type="button" class="artifact-row" [class.artifact-row--ready]="an.files['db_backup']?.exists" (click)="downloadArtifact('backup-db', 'database_backup.db')">
+                <span class="mono">backup/database_backup.db</span>
+                <span class="artifact-size">{{ an.files['db_backup']?.exists ? formatBytes(an.files['db_backup']?.size) : 'Belum ada' }}</span>
+                <span class="artifact-act">Unduh</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ==========================================
+           TAB 2: OCR & GEMINI VLM LAB
+           ========================================== -->
+      @if (activeTab() === 'ocr') {
+        <div class="stack">
+          <section class="panel">
+            <div class="panel__head">
+              <div>
+                <h2>Ekstraksi Gambar &amp; Perbandingan Engine</h2>
+                <p class="panel__desc">Pilih salah satu gambar sampel di folder <code>images/</code> atau unggah dokumen Anda sendiri (maks. 10 MB).</p>
+              </div>
+              <div class="mode-select">
+                <label class="field-label" for="ocr-mode">Mode Pemrosesan</label>
+                <select id="ocr-mode" class="input" [ngModel]="ocrMode()" (ngModelChange)="ocrMode.set($event)">
+                  <option value="hybrid_compare">Hybrid Compare (OCR vs VLM)</option>
+                  <option value="ocr_llm">OCR Lokal + Koreksi LLM</option>
+                  <option value="ocr_only">OCR Lokal (Offline)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ocr-grid">
+              <div class="ocr-controls">
+                <div class="sample-strip">
+                  @for (s of ocrSamples(); track s.filename) {
+                    <button
+                      type="button"
+                      class="sample-tile"
+                      [class.sample-tile--active]="!selectedFile() && selectedSample() === s.filename"
+                      (click)="onPickSample(s.filename)"
+                    >
+                      <img [src]="sampleUrl(s.filename)" [alt]="s.filename" />
+                      <span>{{ s.filename }}</span>
+                    </button>
+                  }
+                </div>
+
+                <div class="action-bar">
+                  <label class="btn btn--secondary file-trigger">
+                    Pilih File Gambar
+                    <input type="file" accept="image/*" hidden (change)="onFileSelected($event)" />
+                  </label>
+                  <button type="button" class="btn btn--primary" [disabled]="!!busyMessage()" (click)="runOcrAnalysis()">
+                    Jalankan Analisis
+                  </button>
+                  @if (selectedFile(); as f) {
+                    <span class="file-meta">{{ f.name }} · {{ formatBytes(f.size) }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="preview-frame">
+                <img [src]="selectedPreviewUrl() || sampleUrl(selectedSample())" alt="Pratinjau gambar input" />
+              </div>
+            </div>
+          </section>
+
+          @if (ocrResult(); as res) {
+            <section class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Hasil Analisis: <span class="mono">{{ res.filename }}</span></h2>
+                  <p class="panel__desc">
+                    OCR Confidence <strong class="mono">{{ res.ocr_confidence }}%</strong> ({{ res.ocr_word_count }} kata)
+                    @if (res.vlm_available) {
+                      · Engine AI: <span class="mono">{{ res.model_used }}</span>
+                    } @else {
+                      · Mode fallback lokal
+                    }
+                  </p>
+                </div>
+                <span class="badge">{{ res.mode }}</span>
+              </div>
+
+              <div class="compare-cols">
+                <div class="code-pane">
+                  <div class="code-pane__head">
+                    <span>Tesseract OCR (Lokal)</span>
+                    <span class="muted">{{ res.ocr_available ? 'Aktif' : 'Belum terinstal' }}</span>
+                  </div>
+                  @if (res.ocr_error) {
+                    <p class="inline-err">{{ res.ocr_error }}</p>
+                  }
+                  <pre>{{ res.ocr_text || '(Teks kosong)' }}</pre>
+                </div>
+
+                <div class="code-pane code-pane--accent">
+                  <div class="code-pane__head">
+                    <span>Gemini VLM / LLM</span>
+                    <span class="muted">{{ res.vlm_available ? res.model_used : 'Tidak aktif' }}</span>
+                  </div>
+                  @if (res.vlm_error) {
+                    <p class="inline-err">{{ res.vlm_error }}</p>
+                  }
+                  <pre>{{ res.vlm_text || res.corrected_text || '(Tidak digunakan pada mode ini)' }}</pre>
+                </div>
+              </div>
+
+              <div class="meta-table">
+                <div class="meta-item">
+                  <span class="meta-item__k">Headline</span>
+                  <span class="meta-item__v">{{ res.headline || '-' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__k">Kategori</span>
+                  <span class="meta-item__v">{{ res.category || '-' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__k">Sentimen</span>
+                  <span class="meta-item__v" [style.color]="sentimentColor(res.sentiment)">{{ res.sentiment || '-' }}</span>
+                </div>
+                <div class="meta-item meta-item--full">
+                  <span class="meta-item__k">Ringkasan</span>
+                  <span class="meta-item__v">{{ res.summary || '-' }}</span>
+                </div>
+                <div class="meta-item meta-item--full">
+                  <span class="meta-item__k">Catatan Perbandingan</span>
+                  <span class="meta-item__v">{{ res.comparison_notes || '-' }}</span>
+                </div>
+                <div class="meta-item meta-item--full">
+                  <span class="meta-item__k">Entitas &amp; Kata Kunci</span>
+                  <div class="kw-list">
+                    @for (e of res.entities; track e) {
+                      <span class="kw-tag kw-tag--plain">{{ e }}</span>
+                    }
+                    @for (k of res.keywords; track k) {
+                      <span class="kw-tag">{{ k }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (res.related_articles && res.related_articles.length > 0) {
+                <div class="divider"></div>
+                <h3 class="sub-heading">Artikel Terkait di SQLite</h3>
+                <div class="related-rows">
+                  @for (art of res.related_articles; track art.id) {
+                    <a class="related-row" [routerLink]="['/berita', art.id]">
+                      <span class="badge">{{ art.category }}</span>
+                      <span class="related-row__title">{{ art.title }}</span>
+                      <span class="muted mono">{{ art.date }}</span>
+                    </a>
+                  }
+                </div>
+              }
+            </section>
+          }
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Riwayat Ekstraksi</h2>
+              <span class="panel__meta">{{ ocrHistory().length }} rekaman</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>File</th>
+                    <th>Mode</th>
+                    <th>Conf.</th>
+                    <th>Headline</th>
+                    <th>Kategori</th>
+                    <th>Model</th>
+                    <th class="right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (h of ocrHistory(); track h.id) {
+                    <tr>
+                      <td class="mono muted">{{ h.id }}</td>
+                      <td class="mono">{{ h.filename }}</td>
+                      <td class="muted">{{ h.mode }}</td>
+                      <td class="mono">{{ h.ocr_confidence }}%</td>
+                      <td>{{ h.headline || '-' }}</td>
+                      <td>{{ h.category || '-' }}</td>
+                      <td class="mono muted">{{ h.model_used || '-' }}</td>
+                      <td class="right"><button type="button" class="text-btn" (click)="loadHistoryItem(h)">Buka</button></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="8" class="empty-cell">Belum ada riwayat OCR.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ==========================================
+           TAB 3: PIPELINE, EXCEL & BACKUP
+           ========================================== -->
+      @if (activeTab() === 'pipeline') {
+        <div class="stack">
+          <section class="panel">
+            <div class="panel__head">
+              <div>
+                <h2>Konfigurasi &amp; Eksekusi Pipeline</h2>
+                <p class="panel__desc">RSS Scraping, preprocessing CSV, upsert SQLite, evaluasi alert, Excel OpenPyXL, Google Sheets, dan backup.</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div>
+                <label class="field-label" for="pl-limit">Batas Artikel per Sumber</label>
+                <input id="pl-limit" type="number" class="input" min="3" max="30" [ngModel]="pipelineLimit()" (ngModelChange)="pipelineLimit.set(+$event)" />
+              </div>
+              <div>
+                <label class="field-label" for="pl-kw">Filter Kata Kunci (opsional)</label>
+                <input id="pl-kw" type="text" class="input" placeholder="mis. teknologi" [ngModel]="pipelineKeyword()" (ngModelChange)="pipelineKeyword.set($event)" />
+              </div>
+              <label class="check-row">
+                <input type="checkbox" [ngModel]="pipelineSyncSheets()" (ngModelChange)="pipelineSyncSheets.set($event)" />
+                <span>Sinkronisasi Google Sheets</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" [ngModel]="pipelineNotify()" (ngModelChange)="pipelineNotify.set($event)" />
+                <span>Kirim notifikasi ringkasan</span>
+              </label>
+            </div>
+            <div class="action-bar">
+              <button type="button" class="btn btn--primary" [disabled]="!!busyMessage()" (click)="triggerPipeline()">Jalankan Pipeline Penuh</button>
+              <button type="button" class="btn btn--secondary" [disabled]="!!busyMessage()" (click)="triggerExcel()">Generate Excel</button>
+              <button type="button" class="btn btn--secondary" [disabled]="!!busyMessage()" (click)="triggerSheetsSync()">Sync Google Sheets</button>
+              <button type="button" class="btn btn--secondary" [disabled]="!!busyMessage()" (click)="triggerBackup()">Buat Backup</button>
+            </div>
+          </section>
+
+          @if (excelPreview(); as ex) {
+            <section class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Pratinjau Laporan Excel</h2>
+                  <p class="panel__desc"><span class="mono">output/laporan.xlsx</span></p>
+                </div>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="downloadArtifact('excel', 'laporan.xlsx')">Unduh .xlsx</button>
+              </div>
+              @if (!ex.exists) {
+                <p class="empty-note">File laporan belum tersedia. Klik Generate Excel untuk membuatnya.</p>
+              } @else {
+                <div class="kw-list" style="margin-bottom:0.9rem">
+                  @for (sh of ex.sheets; track sh.name) {
+                    <span class="badge">{{ sh.name }} · {{ sh.rows }}×{{ sh.cols }}</span>
+                  }
+                </div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead>
+                      <tr>
+                        <th>Judul Berita</th>
+                        <th>Kategori</th>
+                        <th>Sumber</th>
+                        <th>Sentimen</th>
+                        <th>Tanggal</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (r of ex.sample_rows; track r['ID']) {
+                        <tr>
+                          <td>{{ r['Judul Berita'] }}</td>
+                          <td>{{ r['Kategori'] }}</td>
+                          <td class="muted">{{ r['Sumber'] }}</td>
+                          <td>{{ r['Sentimen'] }}</td>
+                          <td class="muted mono">{{ r['Tanggal'] }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </section>
+          }
+
+          <section class="panel">
+            <div class="panel__head">
+              <div>
+                <h2>Riwayat Backup &amp; Uji Integritas</h2>
+                <p class="panel__desc">Retensi otomatis 5 arsip terakhir di <span class="mono">backup/history/</span>.</p>
+              </div>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="triggerVerifyBackup()">Uji Restore ZIP</button>
+            </div>
+            @if (backupVerifyMsg()) {
+              <div class="notice notice--info" style="margin-bottom:0.85rem">{{ backupVerifyMsg() }}</div>
+            }
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Arsip</th><th>Ukuran</th><th>Waktu</th></tr></thead>
+                <tbody>
+                  @for (b of backupHistory(); track b.filename) {
+                    <tr>
+                      <td class="mono">{{ b.filename }}</td>
+                      <td class="mono muted">{{ formatBytes(b.size) }}</td>
+                      <td class="mono muted">{{ b.created_at }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="3" class="empty-cell">Buka Sesi Admin di sidebar untuk menampilkan riwayat backup.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Log Eksekusi Pipeline</h2>
+              <span class="panel__meta">{{ pipelineLogs().length }} eksekusi terakhir</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Trigger</th>
+                    <th>Raw</th>
+                    <th>Bersih</th>
+                    <th>Baru</th>
+                    <th>Alert</th>
+                    <th>Durasi</th>
+                    <th>Status</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (log of pipelineLogs(); track log.id) {
+                    <tr>
+                      <td class="mono muted">{{ log.id }}</td>
+                      <td class="mono">{{ log.trigger_type }}</td>
+                      <td class="mono">{{ log.raw_count }}</td>
+                      <td class="mono">{{ log.processed_count }}</td>
+                      <td class="mono">{{ log.new_inserted }}</td>
+                      <td class="mono">{{ log.alerts_triggered }}</td>
+                      <td class="mono muted">{{ log.duration_sec }}s</td>
+                      <td>
+                        <span class="status-tag" [class.status-tag--ok]="log.status === 'success'" [class.status-tag--err]="log.status !== 'success'">
+                          {{ log.status }}
+                        </span>
+                      </td>
+                      <td class="muted">{{ log.message }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="9" class="empty-cell">Belum ada riwayat pipeline.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ==========================================
+           TAB 4: SQLITE CRUD & JOIN
+           ========================================== -->
+      @if (activeTab() === 'database') {
+        <div class="stack">
+          <section class="panel">
+            <div class="panel__head">
+              <div>
+                <h2>Kelola Artikel (<span class="mono">project.db</span>)</h2>
+                <p class="panel__desc">Create, Read, Update Bookmark, dan Delete artikel secara langsung.</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--sm" (click)="showCreateForm.set(!showCreateForm())">
+                {{ showCreateForm() ? 'Tutup Form' : 'Tambah Artikel' }}
+              </button>
+            </div>
+
+            @if (showCreateForm()) {
+              <div class="create-drawer">
+                <div class="two-col-tight">
+                  <div>
+                    <label class="field-label">Judul Berita</label>
+                    <input class="input" type="text" [ngModel]="newTitle()" (ngModelChange)="newTitle.set($event)" placeholder="Judul artikel..." />
+                  </div>
+                  <div>
+                    <label class="field-label">URL Sumber</label>
+                    <input class="input" type="url" [ngModel]="newLink()" (ngModelChange)="newLink.set($event)" placeholder="https://..." />
+                  </div>
+                  <div>
+                    <label class="field-label">Kategori</label>
+                    <select class="input" [ngModel]="newCategory()" (ngModelChange)="newCategory.set($event)">
+                      @for (c of categories(); track c.slug) {
+                        <option [value]="c.slug">{{ c.name }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label">Sumber</label>
+                    <input class="input" type="text" [ngModel]="newSource()" (ngModelChange)="newSource.set($event)" />
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label">Ringkasan</label>
+                  <textarea class="input" rows="2" [ngModel]="newSnippet()" (ngModelChange)="newSnippet.set($event)" placeholder="Ringkasan singkat berita..."></textarea>
+                </div>
+                <div>
+                  <button type="button" class="btn btn--primary btn--sm" (click)="submitCreateArticle()">Simpan Artikel</button>
+                </div>
+              </div>
+            }
+
+            <div class="toolbar">
+              <input class="input" type="search" placeholder="Cari judul, kata kunci, atau kategori..." [ngModel]="dbSearch()" (ngModelChange)="dbSearch.set($event)" (keyup.enter)="loadDbArticles(true)" />
+              <select class="input toolbar__select" [ngModel]="dbCategory()" (ngModelChange)="dbCategory.set($event); loadDbArticles(true)">
+                <option value="all">Semua Kategori</option>
+                @for (c of categories(); track c.slug) {
+                  <option [value]="c.slug">{{ c.name }}</option>
+                }
+              </select>
+              <button type="button" class="btn btn--secondary" (click)="loadDbArticles(true)">Filter</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Judul</th>
+                    <th>Kategori</th>
+                    <th>Sumber</th>
+                    <th>Sentimen</th>
+                    <th>Views</th>
+                    <th class="right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (art of dbArticles(); track art.id) {
+                    <tr>
+                      <td><a class="row-link" [routerLink]="['/berita', art.id]">{{ art.title }}</a></td>
+                      <td>{{ art.category }}</td>
+                      <td class="muted">{{ art.sourceName || art.author }}</td>
+                      <td><span [style.color]="sentimentColor(art.sentiment || 'Netral')">{{ art.sentiment || 'Netral' }}</span></td>
+                      <td class="mono muted">{{ art.viewCount || 0 }}</td>
+                      <td class="right nowrap">
+                        <button type="button" class="text-btn" (click)="toggleBookmark(art)">
+                          {{ art.isBookmarked ? 'Disimpan' : 'Simpan' }}
+                        </button>
+                        <button type="button" class="text-btn text-btn--danger" (click)="removeArticle(art)">Hapus</button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="6" class="empty-cell">Tidak ada artikel yang sesuai filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pager">
+              <span class="muted">Halaman {{ dbPage() }} dari {{ dbTotalPages() }} · {{ dbTotal() }} total artikel</span>
+              <div class="pager__btns">
+                <button type="button" class="btn btn--secondary btn--sm" [disabled]="dbPage() <= 1" (click)="setDbPage(dbPage() - 1)">Sebelumnya</button>
+                <button type="button" class="btn btn--secondary btn--sm" [disabled]="dbPage() >= dbTotalPages()" (click)="setDbPage(dbPage() + 1)">Berikutnya</button>
+              </div>
+            </div>
+          </section>
+
+          @if (analytics(); as an) {
+            <section class="panel">
+              <div class="panel__head">
+                <div>
+                  <h2>Pratinjau Relasi JOIN</h2>
+                  <p class="panel__desc"><span class="mono">articles INNER JOIN categories INNER JOIN sources LEFT JOIN comments</span></p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Judul</th>
+                      <th>Kategori</th>
+                      <th>Sumber</th>
+                      <th>Komentar</th>
+                      <th>Views</th>
+                      <th>Tanggal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of an.join_preview; track row.id) {
+                      <tr>
+                        <td class="mono muted">{{ row.id }}</td>
+                        <td>{{ row.title }}</td>
+                        <td>{{ row.category_name }}</td>
+                        <td class="muted">{{ row.source_name }}</td>
+                        <td class="mono">{{ row.total_comments }}</td>
+                        <td class="mono">{{ row.view_count }}</td>
+                        <td class="mono muted">{{ row.display_date }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        </div>
+      }
+
+      <!-- ==========================================
+           TAB 5: ALERTS, GOOGLE SHEETS & LOGS
+           ========================================== -->
+      @if (activeTab() === 'alerts') {
+        <div class="stack">
+          <div class="two-col">
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Google Sheets (Dua Arah)</h2>
+                @if (sheetsStatus(); as sh) {
+                  <span class="status-tag" [class.status-tag--ok]="sh.configured">{{ sh.configured ? 'Live' : 'Dry-run' }}</span>
+                }
+              </div>
+              @if (sheetsStatus(); as sh) {
+                <ol class="steps-list">
+                  @for (step of sh.setup_steps; track step) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              }
+              <button type="button" class="btn btn--primary" [disabled]="!!busyMessage()" (click)="triggerSheetsSync()">
+                Sinkronisasi Sekarang
+              </button>
+              @if (sheetsResult(); as sr) {
+                <div class="notice notice--info" style="margin-top:0.85rem">{{ sr.message }}</div>
+              }
+            </section>
+
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Uji Notifikasi Digest</h2>
+                <span class="panel__meta">SMTP / Log</span>
+              </div>
+              <div class="form-stack">
+                <div>
+                  <label class="field-label" for="nt-sub">Subjek</label>
+                  <input id="nt-sub" class="input" type="text" [ngModel]="testSubject()" (ngModelChange)="testSubject.set($event)" />
+                </div>
+                <div>
+                  <label class="field-label" for="nt-msg">Pesan Pengantar (opsional)</label>
+                  <textarea id="nt-msg" class="input" rows="2" [ngModel]="testMessage()" (ngModelChange)="testMessage.set($event)" placeholder="Catatan tambahan untuk penerima..."></textarea>
+                </div>
+                <label class="check-row">
+                  <input type="checkbox" [ngModel]="testAttachExcel()" (ngModelChange)="testAttachExcel.set($event)" />
+                  <span>Lampirkan <span class="mono">output/laporan.xlsx</span></span>
+                </label>
+                <div>
+                  <button type="button" class="btn btn--primary" [disabled]="!!busyMessage()" (click)="sendDigestTest()">Kirim Digest Uji</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="two-col">
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Aturan Kata Kunci Alert</h2>
+                <span class="panel__meta">{{ alerts().length }} aturan</span>
+              </div>
+              <div class="toolbar">
+                <input class="input" type="text" placeholder="Tambah keyword (mis. gempa, pemilu)" [ngModel]="newAlertKeyword()" (ngModelChange)="newAlertKeyword.set($event)" (keyup.enter)="createAlert()" />
+                <select class="input toolbar__select-sm" [ngModel]="newAlertChannel()" (ngModelChange)="newAlertChannel.set($event)">
+                  <option value="log">Log</option>
+                  <option value="email">Email</option>
+                  <option value="telegram">Telegram</option>
+                </select>
+                <button type="button" class="btn btn--secondary" (click)="createAlert()">Tambah</button>
+              </div>
+              <div class="kw-list">
+                @for (rule of alerts(); track rule.id) {
+                  <span class="rule-chip">
+                    <span>{{ rule.keyword }}</span>
+                    <small>{{ rule.channel }}</small>
+                    <button type="button" aria-label="Hapus aturan" (click)="removeAlert(rule)">×</button>
+                  </span>
+                }
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel__head">
+                <h2>Subscriber Digest</h2>
+                <span class="panel__meta">{{ subscribers().length }} terdaftar</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Email</th><th>Nama</th><th>Topik</th><th>Status</th></tr></thead>
+                  <tbody>
+                    @for (sub of subscribers(); track sub.id) {
+                      <tr>
+                        <td class="mono">{{ sub.email }}</td>
+                        <td>{{ sub.name }}</td>
+                        <td class="muted">
+                          {{ sub.category_names?.length ? sub.category_names.join(', ') : 'Semua' }}
+                          @if (sub.keywords?.length) {
+                            <div class="mono">{{ sub.keywords.join(', ') }}</div>
+                          }
+                        </td>
+                        <td>
+                          <span class="status-tag" [class.status-tag--ok]="sub.is_active" [class.status-tag--err]="!sub.is_active">
+                            {{ sub.is_active ? 'Aktif' : 'Berhenti' }}
+                          </span>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="4" class="empty-cell">Belum ada subscriber. Form publik tersedia di <a class="row-link" routerLink="/langganan">/langganan</a>.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Log Notifikasi (<span class="mono">output/notification_log.txt</span>)</h2>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="downloadArtifact('notification-log', 'notification_log.txt')">Unduh Log</button>
+            </div>
+            <pre class="log-pane">{{ notifTail() || '(Belum ada log notifikasi yang dimuat.)' }}</pre>
+          </section>
+        </div>
+      }
+    </main>
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  @if (confirmModal(); as cm) {
+    <div class="modal-backdrop" (click)="closeConfirmModal()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3>{{ cm.title }}</h3>
+        <p>{{ cm.message }}</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn--secondary" (click)="closeConfirmModal()">Batal</button>
+          <button type="button" class="btn btn--danger" (click)="runConfirmModal()">Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (toast(); as t) {
+    <div class="toast" [class.toast--err]="t.type === 'err'">
+      {{ t.text }}
+    </div>
+  }
+</div>

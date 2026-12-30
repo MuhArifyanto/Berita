@@ -1,0 +1,97 @@
+<div class="sub-page">
+  <app-navbar></app-navbar>
+
+  <main class="container sub-main">
+    <section class="sub-card">
+      <div class="sub-hero">
+        <span class="sub-badge">OPEN PUBLIC DIGEST</span>
+        <h1>Berlangganan Berita Sesuai Topik Anda</h1>
+        <p>
+          Pilih kategori dan kata kunci favorit Anda. Setiap ada berita baru yang cocok, ringkasan otomatis akan dikirim ke email Anda — lengkap dengan tombol <strong>Berhenti Berlangganan</strong> sekali klik.
+        </p>
+      </div>
+
+      @if (successData(); as ok) {
+        <div class="sub-success">
+          <h3>✓ Berhasil Terdaftar!</h3>
+          <p>{{ ok.message }}</p>
+          <p class="muted">
+            Email: <strong>{{ ok.email }}</strong> ·
+            Topik: <strong>{{ ok.category_names.length ? ok.category_names.join(', ') : 'Semua Kategori' }}</strong>
+            @if (ok.keywords.length) {
+              · Keyword: <strong>{{ ok.keywords.join(', ') }}</strong>
+            }
+          </p>
+          <div class="sub-actions">
+            <a routerLink="/" class="btn btn--primary">← Kembali ke Beranda</a>
+            <button type="button" class="btn btn--ghost" (click)="successData.set(null)">Ubah / Daftar Email Lain</button>
+          </div>
+        </div>
+      } @else {
+        <form class="sub-form" (submit)="submit($event)">
+          <div class="form-row">
+            <div>
+              <label class="label" for="sub-name">Nama Panggilan (opsional)</label>
+              <input id="sub-name" type="text" class="input" placeholder="mis. Andi" [ngModel]="name()" (ngModelChange)="name.set($event)" name="name" maxlength="60" />
+            </div>
+            <div>
+              <label class="label" for="sub-email">Alamat Email *</label>
+              <input id="sub-email" type="email" class="input" placeholder="nama@email.com" [ngModel]="email()" (ngModelChange)="email.set($event)" name="email" required maxlength="120" />
+            </div>
+          </div>
+
+          <div class="topic-block">
+            <div class="topic-head">
+              <label class="label">Pilih Kategori Favorit (kosongkan = semua kategori)</label>
+              @if (selectedCategories().length > 0) {
+                <button type="button" class="link-btn" (click)="clearCategories()">Reset ke Semua Topik</button>
+              }
+            </div>
+            <div class="chip-grid">
+              @for (cat of categories(); track cat.slug) {
+                <button
+                  type="button"
+                  class="cat-chip"
+                  [class.cat-chip--active]="isSelected(cat.slug)"
+                  [style.--cat-color]="cat.color"
+                  (click)="toggleCategory(cat.slug)"
+                >
+                  {{ isSelected(cat.slug) ? '✓' : '+' }} {{ cat.name }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label class="label" for="sub-kw">Kata Kunci Pantauan Khusus (opsional, pisah koma)</label>
+            <input
+              id="sub-kw"
+              type="text"
+              class="input"
+              placeholder="mis. BMKG, AI, timnas, inflasi"
+              [ngModel]="keywordsText()"
+              (ngModelChange)="keywordsText.set($event)"
+              name="keywords"
+            />
+            <small class="hint">Jika diisi, Anda hanya menerima berita yang memuat salah satu kata kunci di atas.</small>
+          </div>
+
+          @if (errorMsg()) {
+            <div class="sub-err">{{ errorMsg() }}</div>
+          }
+
+          <div class="sub-actions">
+            <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+              {{ submitting() ? 'Mendaftarkan...' : '✉ Daftar Langganan Gratis' }}
+            </button>
+            <a routerLink="/" class="btn btn--ghost">Batal</a>
+          </div>
+
+          <p class="privacy-note">
+            🔒 Email Anda tidak pernah ditampilkan ke publik. Setiap email yang dikirim berisi tautan <strong>Unsubscribe</strong> unik untuk berhenti kapan saja.
+          </p>
+        </form>
+      }
+    </section>
+  </main>
+</div>
