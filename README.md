@@ -2,6 +2,8 @@
 
 Project **News Article Scraper & Organizer — Berita Bencana Alam** yang merupakan pengembangan langsung dari **project UTS (`detik.com` Berita Bencana Alam)** dengan mengintegrasikan **frontend Angular 21** (*Berita Kini*) dan **backend & engine otomasi Python (FastAPI)** sesuai ketentuan **UAS Automation Systems — Universitas Pelita Bangsa (TA 2026/2027, Dosen: Anggi Muhammad Rifa’i, M.Kom)**.
 
+<img width="1353" height="595" alt="portal_berita" src="https://github.com/user-attachments/assets/fe6b0c0a-cede-4ab6-bd11-0a667227f9a0" />
+
 ---
 
 ## 👥 Anggota Kelompok
