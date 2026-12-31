@@ -229,7 +229,7 @@ def test_ocr_hybrid_matches_sqlite_with_mocked_vlm(tmp_path: Path, monkeypatch):
             "corrected_text": "Peringatan dini BMKG cuaca ekstrem dan banjir Jakarta.",
             "headline": "Peringatan Dini BMKG",
             "summary": "BMKG mengingatkan warga waspada banjir.",
-            "category": "Nasional",
+            "category": "Banjir",
             "sentiment": "Negatif",
             "entities": ["BMKG", "Jakarta"],
             "keywords": ["bmkg", "banjir", "jakarta"],
@@ -532,8 +532,8 @@ def test_p2_ocr_single_pass_and_prompt_injection_clamping():
         "entities": [f"e{i}" for i in range(40)],
         "keywords": [f"kw{i}" for i in range(20)],
     }
-    clean = _validate_vlm_payload(injected, fallback_category="Teknologi", fallback_sentiment="Netral")
-    assert clean["category"] == "Teknologi"
+    clean = _validate_vlm_payload(injected, fallback_category="Banjir", fallback_sentiment="Netral")
+    assert clean["category"] == "Banjir"
     assert clean["sentiment"] == "Netral"
     assert len(clean["headline"]) == 160
     assert len(clean["summary"]) == 600
@@ -707,6 +707,39 @@ def test_spa_static_missing_chunk_returns_404_and_html_no_cache():
     r_route = client.get("/kategori/nasional")
     assert r_route.status_code == 200
     assert "no-cache" in r_route.headers.get("Cache-Control", "")
+
+
+def test_ocr_noise_filter_and_disaster_vlm_schema():
+    from modules.ocr import _filter_readable_ocr_text, _validate_vlm_payload
+
+    noisy = {
+        "text": ["a", "Jf}", "BMKG", "Peringatan", "Banjir", "x~"],
+        "conf": ["18", "22", "92", "89", "91", "30"],
+        "block_num": [1, 1, 1, 1, 1, 1],
+        "par_num": [1, 1, 1, 1, 1, 1],
+        "line_num": [1, 1, 2, 2, 2, 3],
+    }
+    clean_text, count = _filter_readable_ocr_text(noisy, min_conf=55.0)
+    assert count == 3
+    assert clean_text == "BMKG Peringatan Banjir"
+
+    clean = _validate_vlm_payload(
+        {
+            "image_type": "foto_kejadian",
+            "severity": "Tinggi",
+            "category": "Banjir",
+            "location_hint": "Tidak dapat dipastikan dari gambar saja",
+            "impacts": ["Rumah warga terendam", "Akses jalan terputus"],
+            "recommendations": ["Verifikasi BPBD setempat", "Siapkan evakuasi"],
+        },
+        fallback_category="Bencana Umum",
+        fallback_sentiment="Negatif",
+    )
+    assert clean["image_type"] == "foto_kejadian"
+    assert clean["severity"] == "Tinggi"
+    assert clean["category"] == "Banjir"
+    assert len(clean["impacts"]) == 2
+    assert len(clean["recommendations"]) == 2
 
 
 

@@ -246,6 +246,11 @@ def init_db(db_path: Path = DB_PATH) -> None:
         if "updated_at" not in existing_sub_cols:
             conn.execute("ALTER TABLE subscribers ADD COLUMN updated_at TEXT DEFAULT ''")
 
+        # Migrasi aman kolom analisis bencana terstruktur pada ocr_results
+        existing_ocr_cols = {r["name"] for r in conn.execute("PRAGMA table_info(ocr_results)").fetchall()}
+        if "analysis_json" not in existing_ocr_cols:
+            conn.execute("ALTER TABLE ocr_results ADD COLUMN analysis_json TEXT DEFAULT '{}'")
+
         # Seed aturan keyword alert awal
         now = _now_iso()
         for kw, channel in DEFAULT_ALERT_KEYWORDS:
@@ -672,24 +677,29 @@ def delete_comment(comment_id: int, db_path: Path = DB_PATH) -> bool:
 def find_related_articles_by_keywords(
     keywords: list[str],
     limit: int = 5,
+    category_slug: str = "",
     db_path: Path = DB_PATH,
 ) -> list[dict[str, Any]]:
-    """Mencocokkan kata kunci hasil OCR/VLM dengan artikel di SQLite (JOIN)."""
+    """Mencocokkan hasil OCR/VLM dengan artikel SQLite (prioritas kategori bencana yang sama)."""
     clean_kws = [k.strip().lower() for k in keywords if k and len(k.strip()) >= 3][:8]
-    if not clean_kws:
+    if not clean_kws and not category_slug:
         return []
     init_db(db_path)
-    clauses = " OR ".join(
-        [
-            "LOWER(a.title) LIKE ? ESCAPE '\\' OR LOWER(a.content_snippet) LIKE ? ESCAPE '\\' "
-            "OR LOWER(a.keywords_json) LIKE ? ESCAPE '\\'"
-        ]
-        * len(clean_kws)
-    )
+    clauses_parts = []
     params: list[Any] = []
     for kw in clean_kws:
+        clauses_parts.append(
+            "LOWER(a.title) LIKE ? ESCAPE '\\' OR LOWER(a.content_snippet) LIKE ? ESCAPE '\\' "
+            "OR LOWER(a.keywords_json) LIKE ? ESCAPE '\\'"
+        )
         like = f"%{escape_like_pattern(kw)}%"
         params.extend([like, like, like])
+    if category_slug and category_slug != "bencana-umum":
+        clauses_parts.append("c.slug = ?")
+        params.append(category_slug)
+    where_sql = " OR ".join(clauses_parts) if clauses_parts else "1=1"
+    order_prefix = "CASE WHEN c.slug = ? THEN 0 ELSE 1 END, " if category_slug else ""
+    order_params = [category_slug] if category_slug else []
     with get_connection(db_path) as conn:
         rows = conn.execute(
             f"""
@@ -704,17 +714,18 @@ def find_related_articles_by_keywords(
             FROM articles a
             INNER JOIN categories c ON a.category_id = c.id
             INNER JOIN sources s ON a.source_id = s.id
-            WHERE {clauses}
-            ORDER BY a.iso_date DESC
+            WHERE {where_sql}
+            ORDER BY {order_prefix}a.iso_date DESC
             LIMIT ?
             """,
-            [*params, limit],
+            [*params, *order_params, limit],
         ).fetchall()
     return [_row_to_article(r) for r in rows]
 
 
 def save_ocr_result(record: dict[str, Any], db_path: Path = DB_PATH) -> int:
     init_db(db_path)
+    analysis_payload = record.get("analysis") if isinstance(record.get("analysis"), dict) else {}
     with get_connection(db_path) as conn:
         cur = conn.execute(
             """
@@ -722,8 +733,8 @@ def save_ocr_result(record: dict[str, Any], db_path: Path = DB_PATH) -> int:
                 filename, image_path, mode, ocr_text, ocr_confidence, ocr_word_count,
                 vlm_text, corrected_text, headline, summary, category, sentiment,
                 entities_json, keywords_json, comparison_notes, model_used,
-                matched_article_ids_json, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                matched_article_ids_json, analysis_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 record.get("filename", ""),
@@ -743,6 +754,7 @@ def save_ocr_result(record: dict[str, Any], db_path: Path = DB_PATH) -> int:
                 record.get("comparison_notes", ""),
                 record.get("model_used", ""),
                 json.dumps(record.get("matched_article_ids", []), ensure_ascii=False),
+                json.dumps(analysis_payload, ensure_ascii=False),
                 _now_iso(),
             ),
         )
@@ -761,6 +773,20 @@ def get_ocr_results(limit: int = 30, db_path: Path = DB_PATH) -> list[dict[str, 
         item["entities"] = json.loads(item.pop("entities_json", "[]") or "[]")
         item["keywords"] = json.loads(item.pop("keywords_json", "[]") or "[]")
         item["matched_article_ids"] = json.loads(item.pop("matched_article_ids_json", "[]") or "[]")
+        try:
+            analysis = json.loads(item.pop("analysis_json", "{}") or "{}")
+            if not isinstance(analysis, dict):
+                analysis = {}
+        except json.JSONDecodeError:
+            analysis = {}
+        item["analysis"] = analysis
+        item["image_type"] = analysis.get("image_type", "")
+        item["severity"] = analysis.get("severity", "")
+        item["location_hint"] = analysis.get("location_hint", "")
+        item["impacts"] = analysis.get("impacts", [])
+        item["recommendations"] = analysis.get("recommendations", [])
+        item["ocr_clean_text"] = analysis.get("ocr_clean_text", "")
+        item["ocr_readable_count"] = analysis.get("ocr_readable_count", 0)
         results.append(item)
     return results
 

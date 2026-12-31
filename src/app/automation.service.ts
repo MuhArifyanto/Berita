@@ -88,6 +88,8 @@ export interface OcrAnalysisResult {
   ocr_available?: boolean;
   ocr_error?: string;
   ocr_text: string;
+  ocr_clean_text?: string;
+  ocr_readable_count?: number;
   ocr_confidence: number;
   ocr_word_count: number;
   ocr_lang?: string;
@@ -99,6 +101,11 @@ export interface OcrAnalysisResult {
   summary: string;
   category: string;
   sentiment: string;
+  image_type?: string;
+  severity?: string;
+  location_hint?: string;
+  impacts?: string[];
+  recommendations?: string[];
   entities: string[];
   keywords: string[];
   comparison_notes: string;

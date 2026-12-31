@@ -448,23 +448,46 @@
                 <div class="code-pane">
                   <div class="code-pane__head">
                     <span>Tesseract OCR (Lokal)</span>
-                    <span class="muted">{{ res.ocr_available ? 'Aktif' : 'Belum terinstal' }}</span>
+                    <span class="muted">
+                      {{ res.ocr_available ? (res.ocr_confidence + '% · ' + (res.ocr_readable_count ?? res.ocr_word_count) + ' kata layak') : 'Belum terinstal' }}
+                    </span>
                   </div>
                   @if (res.ocr_error) {
                     <p class="inline-err">{{ res.ocr_error }}</p>
+                  } @else if (res.ocr_available && res.ocr_confidence < 45) {
+                    <div style="padding: 0.75rem 0.9rem; background: #fffbeb; border-bottom: 1px solid var(--border); color: #92400e; font-size: 0.82rem; line-height: 1.5;">
+                      <strong>Tidak ada teks bermakna yang terbaca.</strong> Gambar kemungkinan berupa foto kejadian visual (bukan infografis/dokumen teks), sehingga Tesseract hanya menangkap noise latar belakang.
+                      <div style="margin-top: 0.45rem;">
+                        <button type="button" (click)="showRawOcr.set(!showRawOcr())" style="background: none; border: 0; padding: 0; color: #1d4ed8; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;">
+                          {{ showRawOcr() ? 'Sembunyikan teks mentah Tesseract' : 'Lihat teks mentah Tesseract (audit)' }}
+                        </button>
+                      </div>
+                    </div>
                   }
-                  <pre>{{ res.ocr_text || '(Teks kosong)' }}</pre>
+                  @if (!res.ocr_available || res.ocr_confidence >= 45 || showRawOcr()) {
+                    <pre>{{ (res.ocr_confidence >= 45 && res.ocr_clean_text) ? res.ocr_clean_text : (res.ocr_text || '(Teks kosong)') }}</pre>
+                  }
                 </div>
 
                 <div class="code-pane code-pane--accent">
                   <div class="code-pane__head">
-                    <span>Gemini VLM / LLM</span>
+                    <span>Gemini VLM — Analisis Bencana AI</span>
                     <span class="muted">{{ res.vlm_available ? res.model_used : 'Tidak aktif' }}</span>
                   </div>
                   @if (res.vlm_error) {
                     <p class="inline-err">{{ res.vlm_error }}</p>
                   }
-                  <pre>{{ res.vlm_text || res.corrected_text || '(Tidak digunakan pada mode ini)' }}</pre>
+                  @if (res.vlm_text || res.corrected_text) {
+                    <pre>{{ res.vlm_text || res.corrected_text }}</pre>
+                  } @else if (res.vlm_available && (res.summary || res.headline)) {
+                    <pre>[Foto kejadian tanpa teks — dianalisis oleh Gemini Vision]
+
+{{ res.headline }}
+
+{{ res.summary }}</pre>
+                  } @else {
+                    <pre>(Tidak digunakan pada mode ini)</pre>
+                  }
                 </div>
               </div>
 
@@ -474,19 +497,50 @@
                   <span class="meta-item__v">{{ res.headline || '-' }}</span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-item__k">Kategori</span>
-                  <span class="meta-item__v">{{ res.category || '-' }}</span>
+                  <span class="meta-item__k">Kategori &amp; Jenis</span>
+                  <span class="meta-item__v">{{ res.category || '-' }} · <span class="muted">{{ imageTypeLabel(res.image_type) }}</span></span>
                 </div>
                 <div class="meta-item">
-                  <span class="meta-item__k">Sentimen</span>
-                  <span class="meta-item__v" [style.color]="sentimentColor(res.sentiment)">{{ res.sentiment || '-' }}</span>
+                  <span class="meta-item__k">Sentimen &amp; Keparahan</span>
+                  <span class="meta-item__v">
+                    <span [style.color]="sentimentColor(res.sentiment)">{{ res.sentiment || '-' }}</span>
+                    @if (res.severity && res.severity !== 'Tidak Berlaku') {
+                      · <strong [style.color]="severityColor(res.severity)">{{ res.severity }}</strong>
+                    }
+                  </span>
                 </div>
+                @if (res.location_hint) {
+                  <div class="meta-item meta-item--full">
+                    <span class="meta-item__k">Indikasi Lokasi</span>
+                    <span class="meta-item__v">{{ res.location_hint }}</span>
+                  </div>
+                }
                 <div class="meta-item meta-item--full">
                   <span class="meta-item__k">Ringkasan</span>
                   <span class="meta-item__v">{{ res.summary || '-' }}</span>
                 </div>
+                @if (res.impacts && res.impacts.length > 0) {
+                  <div class="meta-item meta-item--full">
+                    <span class="meta-item__k">Dampak Terlihat</span>
+                    <ul style="margin: 0.25rem 0 0; padding-left: 1.15rem; color: var(--text); font-size: 0.87rem; line-height: 1.55;">
+                      @for (imp of res.impacts; track imp) {
+                        <li>{{ imp }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+                @if (res.recommendations && res.recommendations.length > 0) {
+                  <div class="meta-item meta-item--full">
+                    <span class="meta-item__k">Rekomendasi Verifikasi / Mitigasi</span>
+                    <ul style="margin: 0.25rem 0 0; padding-left: 1.15rem; color: var(--text); font-size: 0.87rem; line-height: 1.55;">
+                      @for (rec of res.recommendations; track rec) {
+                        <li>{{ rec }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
                 <div class="meta-item meta-item--full">
-                  <span class="meta-item__k">Catatan Perbandingan</span>
+                  <span class="meta-item__k">Catatan Perbandingan OCR vs VLM</span>
                   <span class="meta-item__v">{{ res.comparison_notes || '-' }}</span>
                 </div>
                 <div class="meta-item meta-item--full">

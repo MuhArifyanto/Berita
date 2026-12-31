@@ -198,7 +198,10 @@ def dispatch_notification(
     else:
         rcpt = ", ".join(recipients) if recipients else "local-console"
         status = "dry_run"
-        detail = "Dicatat lokal di notification_log.txt (SMTP belum diisi)."
+        if s.smtp_configured and not recipients:
+            detail = "Dicatat lokal di notification_log.txt (EMAIL_TO admin kosong; notifikasi personal dikirim ke subscriber aktif)."
+        else:
+            detail = "Dicatat lokal di notification_log.txt (SMTP belum diisi)."
         _append_log_file("email", rcpt, subject, status, plain_message)
         log_notification_db("email", rcpt, subject, plain_message, status, trigger_event, db_path)
         results.append({"channel": "email", "recipient": rcpt, "status": status, "detail": detail})

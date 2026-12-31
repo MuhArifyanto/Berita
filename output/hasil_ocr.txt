@@ -1,11 +1,11 @@
 ======================================================================
-Waktu     : 2026-12-31 13:29:31
+Waktu     : 2026-12-31 18:04:33
 File      : sample_01.png
-Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
+Mode      : hybrid_compare | Model AI: gemini-3.1-flash-lite
 OCR Conf  : 89.8% (68 kata)
-Headline  : Peringatan Dini Cuaca Ekstrem & Banjir Lokal
-Kategori  : Nasional | Sentimen: Negatif
-Keywords  : cuaca ekstrem, banjir lokal, bmkg, peringatan dini, siaga
+Headline  : Peringatan Dini Cuaca Ekstrem dan Banjir Lokal di Jabodetabek
+Kategori  : Banjir | Sentimen: Negatif
+Keywords  : cuaca ekstrem, banjir lokal, bmkg, bpbd, peringatan dini, jabodetabek
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
 Peringatan Dini Cuaca Ekstrem & Banjir Lokal
@@ -17,12 +17,9 @@ CURAH HUJAN KEC. ANGIN STATUS
 85 mm/hari 45 km/jam SIAGA
 Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
 --- TEKS GEMINI VLM / LLM ---
-BMKG CUACA EKST
+BMKG CUACA EKSTREM
 Peringatan Dini Cuaca Ekstrem & Banjir Lokal
-BMKG memprakirakan hujan lebat disertai petir dan angin kencang
-di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam.
-Masyarakat diimbau waspada potensi banjir lokal serta genangan air.
-BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
+BMKG memprakirakan hujan lebat disertai petir dan angin kencang di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam. Masyarakat diimbau waspada potensi banjir lokal serta genangan air. BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
 CURAH HUJAN
 85 mm/hari
 KEC. ANGIN
@@ -31,17 +28,17 @@ STATUS
 SIAGA
 Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-BMKG mengeluarkan peringatan dini cuaca ekstrem berupa hujan lebat dan angin kencang untuk wilayah Jabodetabek. Status siaga ditetapkan dengan curah hujan mencapai 85 mm/hari dan kecepatan angin 45 km/jam.
-VLM membaca label kategori di tombol atas secara akurat (meski terpotong sedikit), sedangkan OCR lokal gagal membaca teks awal 'BMKG CUACA EKST' dan menganggapnya sebagai 'Nee...'. VLM juga menyusun tata letak kotak data secara lebih terstruktur.
+BMKG mengeluarkan peringatan dini cuaca ekstrem berupa hujan lebat, petir, dan angin kencang untuk wilayah Jakarta, Bekasi, Depok, dan Bogor. Status siaga telah ditetapkan dengan curah hujan mencapai 85 mm/hari dan kecepatan angin 45 km/jam. BPBD telah menyiagakan posko darurat di titik-titik rawan.
+OCR lokal memiliki akurasi yang sangat baik dalam menangkap teks, namun Gemini VLM lebih unggul dalam memahami struktur hierarki visual dan konteks infografis secara keseluruhan.
 
 ======================================================================
-Waktu     : 2026-12-31 13:29:36
+Waktu     : 2026-12-31 18:04:40
 File      : sample_02.png
-Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
+Mode      : hybrid_compare | Model AI: gemini-3.1-flash-lite
 OCR Conf  : 90.9% (62 kata)
-Headline  : Laporan Dampak Gempa Trenggalek Jawa Timur
-Kategori  : Nasional | Sentimen: Negatif
-Keywords  : gempa, trenggalek, bmkg, magnitudo, tsunami
+Headline  : Laporan Dampak Gempa Bumi Magnitudo 6,4 di Trenggalek
+Kategori  : Gempa Bumi | Sentimen: Negatif
+Keywords  : gempa bumi, trenggalek, bmkg, magnitudo, bencana, tektonik
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
 Laporan Dampak Gempa Trenggalek Jawa Timur
@@ -55,10 +52,7 @@ Sumber Simulasi Demo: BMKG & detik.com | Sample 02 (Statistik Gempa Bumi)
 --- TEKS GEMINI VLM / LLM ---
 GEMPA BUMI BMKG
 Laporan Dampak Gempa Trenggalek Jawa Timur
-BMKG mencatat gempa bumi tektonik berkekuatan magnitudo 6,4
-yang mengguncang Trenggalek dan terasa hingga Yogyakarta serta Bali.
-Deformasi lempeng samudera menjadi pemicu utama getaran tersebut.
-BPBD melaporkan sejumlah bangunan dan fasilitas umum rusak ringan.
+BMKG mencatat gempa bumi tektonik berkekuatan magnitudo 6,4 yang mengguncang Trenggalek dan terasa hingga Yogyakarta serta Bali. Deformasi lempeng samudera menjadi pemicu utama getaran tersebut. BPBD melaporkan sejumlah bangunan dan fasilitas umum rusak ringan.
 MAGNITUDO
 M 6,4
 RUMAH RUSAK
@@ -67,17 +61,17 @@ TSUNAMI
 TIDAK
 Sumber Simulasi Demo: BMKG & detik.com | Sample 02 (Statistik Gempa Bumi)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Gempa bumi tektonik bermagnitudo 6,4 mengguncang Trenggalek dan berdampak pada kerusakan ringan 13 unit rumah. Gempa ini juga dirasakan hingga Yogyakarta dan Bali tanpa memicu tsunami.
-VLM berhasil menangkap tata letak visual dengan akurat, termasuk label kategori 'GEMPA BUMI BMKG' dan struktur kotak statistik di bawah, sementara OCR lokal melewatkan label kategori dan mengalami kesalahan tata letak.
+Gempa bumi tektonik berkekuatan magnitudo 6,4 mengguncang wilayah Trenggalek, Jawa Timur, dan dirasakan hingga Yogyakarta serta Bali. Akibat kejadian ini, BPBD melaporkan sebanyak 13 unit rumah mengalami kerusakan ringan, namun dipastikan tidak ada potensi tsunami.
+OCR lokal melewatkan label 'GEMPA BUMI BMKG' di bagian atas dan kurang presisi dalam menangkap tata letak kotak statistik. Gemini VLM berhasil menangkap seluruh teks dengan struktur yang lebih akurat sesuai tata letak visual infografis.
 
 ======================================================================
-Waktu     : 2026-12-31 13:29:44
+Waktu     : 2026-12-31 18:04:44
 File      : sample_03.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
 OCR Conf  : 90.5% (67 kata)
 Headline  : Aktivitas Erupsi Gunung Semeru Lumajang
-Kategori  : Nasional | Sentimen: Negatif
-Keywords  : erupsi, gunung semeru, abu vulkanik, bencana, pvembg
+Kategori  : Erupsi Gunung | Sentimen: Negatif
+Keywords  : erupsi, semeru, lumajang, abu vulkanik, lahar dingin, pvmbg
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
 Aktivitas Erupsi Gunung Semeru Lumajang
@@ -89,25 +83,28 @@ ERUPSI HARI INI KOLOM ABU RADIUS AMAN
 4 Kali 1.100 m 5km
 Sumber Simulasi Demo: PVMBG & BNPB | Sample 03 (Infografis Vulkanik}
 --- TEKS GEMINI VLM / LLM ---
-ERUPSI GUNUNG AR
+ERUPSI GUNUNG API
 Aktivitas Erupsi Gunung Semeru Lumajang
 Gunung Semeru tercatat mengalami erupsi berulang sejak pagi hari dengan tinggi kolom abu vulkanik mencapai 1.100 meter di atas puncak. Warga diminta menjauhi zona bahaya di sepanjang aliran lahar dingin dan menggunakan masker untuk mengantisipasi dampak abu vulkanik.
-ERUPSI HARI INI 4 Kali
-KOLOM ABU 1.100 m
-RADIUS AMAN 5 km
+ERUPSI HARI INI
+4 Kali
+KOLOM ABU
+1.100 m
+RADIUS AMAN
+5 km
 Sumber Simulasi Demo: PVMBG & BNPB | Sample 03 (Infografis Vulkanik)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Gunung Semeru mengalami erupsi berulang sejak pagi dengan tinggi kolom abu mencapai 1.100 meter. Warga diimbau menjauhi zona bahaya aliran lahar dingin dan memakai masker untuk menghindari abu vulkanik.
-VLM berhasil membaca teks terpotong di banner atas ('ERUPSI GUNUNG AR') serta menangkap tata letak kartu statistik dengan jauh lebih akurat dibandingkan OCR lokal yang mengalami misparsing pada bagian label kartu statistik dan spasi jarak.
+Gunung Semeru mengalami erupsi berulang sejak pagi dengan tinggi kolom abu mencapai 1.100 meter. Warga diimbau menjauhi zona bahaya sejauh 5 km di sepanjang aliran lahar dingin serta menggunakan masker.
+Gemini VLM berhasil membaca angka dan teks secara utuh dan akurat (termasuk '4 Kali', '1.100 m', dan '5 km') yang terlewat atau terpotong pada hasil OCR lokal.
 
 ======================================================================
-Waktu     : 2026-12-31 13:29:55
+Waktu     : 2026-12-31 18:04:51
 File      : sample_04.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
 OCR Conf  : 90.4% (68 kata)
-Headline  : Siaga Longsor Kawasan Pegunungan & Perbukitan
-Kategori  : Nasional | Sentimen: Negatif
-Keywords  : tanah longsor, evakuasi, bpbd, curah hujan, bencana alam
+Headline  : Siaga Longsor Kawasan Pegunungan dan Perbukitan
+Kategori  : Tanah Longsor | Sentimen: Negatif
+Keywords  : tanah longsor, siaga longsor, curah hujan tinggi, evakuasi, posko aktif
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
 Siaga Longsor Kawasan Pegunungan & Perbukitan
@@ -130,17 +127,17 @@ POSKO AKTIF
 6 Pos
 Sumber Simulasi Demo: BPBD & BNPB | Sample 04 (Ringkasan Evakuasi Longsor)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Curah hujan tinggi memicu tanah longsor di kawasan pegunungan dan perbukitan yang menutup akses jalan antarwilayah. Tim gabungan mengerahkan alat berat untuk evakuasi dan mendirikan 6 posko aktif.
-OCR lokal mengalami kegagalan membaca label kategori utama di awal gambar ('TANAH LONGSOR') dan menghasilkan artefak 'Nee...'. VLM jauh lebih akurat dalam mendeteksi elemen teks secara keseluruhan.
+Curah hujan tinggi memicu tanah longsor di kawasan pegunungan dan perbukitan yang menutup akses jalan antarwilayah. Tim gabungan mengerahkan alat berat untuk evakuasi dan mendirikan 6 posko aktif serta mencatat 18 lokasi titik rawan.
+Gemini VLM jauh lebih unggul dalam mengenali teks secara utuh dan terstruktur (seperti angka 2 Ruas dan 6 Pos yang terlewat atau terpotong pada OCR lokal), serta menyusun tata letak teks sesuai infografis aslinya.
 
 ======================================================================
-Waktu     : 2026-12-31 13:30:02
+Waktu     : 2026-12-31 18:04:59
 File      : sample_05.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
 OCR Conf  : 88.6% (65 kata)
 Headline  : Panduan Mitigasi Bencana Alam BNPB 2026
-Kategori  : Nasional | Sentimen: Netral
-Keywords  : mitigasi bencana, bnpb, karhutla, banjir, tas siaga
+Kategori  : Bencana Umum | Sentimen: Netral
+Keywords  : mitigasi, bencana, bnpb, banjir, karhutla, kesiapsiagaan
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
 Panduan Mitigasi Bencana Alam BNPB 2026
@@ -152,14 +149,59 @@ HOTSPOT KARHUTLA AIR BERSIH EVAKUASI
 24 Titik 3 Liter 112 /BPBD
 Sumber Simulasi Demo: BNPB | Sample 05 (Edukasi Mitigasi Bencana)
 --- TEKS GEMINI VLM / LLM ---
-KARHUTLA & BANJIR
-Panduan Mitigasi Bencana Alam BNPB 2026
-BNPB mendorong kesiapsiagaan daerah menghadapi risiko banjir, angin puting beliung, kekeringan, serta kebakaran hutan dan lahan. Siapkan tas siaga bencana berisi air minum, obat, senter, dan dokumen penting serta pantau peringatan dini resmi BMKG dan BPBD setempat.
-HOTSPOT KARHUTLA 24 Titik
-AIR BERSIH 3 Liter
-EVAKUASI 112 / BPBD
-Sumber Simulasi Demo: BNPB | Sample 05 (Edukasi Mitigasi Bencana)
+KARHUTLA & BANJI Panduan Mitigasi Bencana Alam BNPB 2026 BNPB mendorong kesiapsiagaan daerah menghadapi risiko banjir, angin puting beliung, kekeringan, serta kebakaran hutan dan lahan. Siapkan tas siaga bencana berisi air minum, obat, senter, dan dokumen penting serta pantau peringatan dini resmi BMKG dan BPBD setempat. HOTSPOT KARHUTLA 24 Titik AIR BERSIH 3 Liter EVAKUASI 112 / BPBD Sumber Simulasi Demo: BNPB | Sample 05 (Edukasi Mitigasi Bencana)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-BNPB merilis panduan mitigasi bencana alam untuk meningkatkan kesiapsiagaan daerah menghadapi risiko banjir, angin puting beliung, kekeringan, dan karhutla. Masyarakat diimbau menyiapkan tas siaga bencana serta memantau peringatan dini resmi dari BMKG dan BPBD.
-Hasil OCR lokal mengalami galat di bagian tajuk kategori (terbaca 'Nee...') dan tata letak kotak informasi statistik bawah yang terpotong. VLM jauh lebih akurat mengenali teks badge hijau dan menyusun struktur kotak metrik dengan tepat.
+Infografis edukasi mitigasi bencana BNPB 2026 yang mengimbau kesiapsiagaan terhadap banjir, angin puting beliung, kekeringan, dan karhutla. Disertai panduan penyiapan tas siaga bencana serta informasi nomor darurat evakuasi.
+OCR lokal melewatkan beberapa angka dan teks seperti '3 Liter', '112 / BPBD', dan 'KARHUTLA & BANJI', sedangkan Gemini VLM berhasil membaca seluruh teks dengan lengkap dan presisi.
+
+======================================================================
+Waktu     : 2026-12-31 18:07:34
+File      : banjir-sumatera-1024x683_31f04dfd.jpg
+Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
+OCR Conf  : 27.3% (116 kata)
+Headline  : Pemukiman dan Perkebunan Terendam Banjir Lumpur Pekat
+Kategori  : Banjir | Sentimen: Negatif
+Keywords  : banjir, lumpur, pemukiman, perkebunan, bencana
+--- TEKS OCR LOKAL (TESSERACT) ---
+a wae eT OF NN ge Meeag 1
+ap See es ma, Jf} La wo. 24. | yaaa pyge,
+, 3 ( at: api fe Oo res | wg EOS aaa
+; A ‘wud, - . je
+ne i vere. ~ a Na
+MS ae ge Se %
+——_-> 4 we OER yte ed iz ' eae a, 1 >
+oS <a. PY +e ; a ee Sw Se
+. a a Ne \ AG -. a ae SS er ad oO ~
+a ON 2 ‘ . in? | ao eee See é rR Naz eV
+. S . ae a See a i. eae : Rs, wr
+po ; qi Yi yee OT y
+--- TEKS GEMINI VLM / LLM ---
+[Foto visual tanpa teks] Foto udara memperlihatkan kawasan pemukiman dan perkebunan kelapa sawit/pisang yang terendam banjir lumpur cokelat pekat. Sejumlah rumah tergenang air hingga sebagian atapnya terlihat, sementara beberapa warga tampak berjalan di jalanan yang berubah menjadi aliran air banjir.
+--- RINGKASAN & CATATAN PERBANDINGAN ---
+Foto udara menunjukkan dampak banjir parah yang merendam kawasan perumahan dan perkebunan warga. Air berwarna cokelat keruh menutupi sebagian besar jalan dan pekarangan rumah.
+OCR lokal gagal mendeteksi teks karena gambar murni berupa foto udara tanpa teks, menghasilkan artefak acak. VLM berhasil mengidentifikasi bahwa ini adalah foto visual bencana.
+
+======================================================================
+Waktu     : 2026-12-31 18:08:55
+File      : sample_01.png
+Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
+OCR Conf  : 89.8% (68 kata)
+Headline  : Peringatan Dini Cuaca Ekstrem & Banjir Lokal
+Kategori  : Banjir | Sentimen: Negatif
+Keywords  : cuaca ekstrem, banjir lokal, bmkg, bpbd, siaga, hujan lebat
+--- TEKS OCR LOKAL (TESSERACT) ---
+Nee...
+Peringatan Dini Cuaca Ekstrem & Banjir Lokal
+BMKG memprakirakan hujan lebat disertai petir dan angin kencang
+di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam.
+Masyarakat diimbau waspada potensi banjir lokal serta genangan air.
+BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
+CURAH HUJAN KEC. ANGIN STATUS
+85 mm/hari 45 km/jam SIAGA
+Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
+--- TEKS GEMINI VLM / LLM ---
+BMKG CUACA EKST Peringatan Dini Cuaca Ekstrem & Banjir Lokal BMKG memprakirakan hujan lebat disertai petir dan angin kencang di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam. Masyarakat diimbau waspada potensi banjir lokal serta genangan air. BPBD telah menyiagakan posko darurat di sejumlah titik rawan. CURAH HUJAN 85 mm/hari KEC. ANGIN 45 km/jam STATUS SIAGA Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
+--- RINGKASAN & CATATAN PERBANDINGAN ---
+BMKG mengeluarkan peringatan dini cuaca ekstrem berupa hujan lebat disertai petir dan angin kencang di Jakarta, Bekasi, Depok, dan Bogor dengan status Siaga. Masyarakat diimbau waspada terhadap potensi banjir lokal, sementara BPBD telah menyiagakan posko darurat.
+Hasil VLM jauh lebih unggul dalam mengenali struktur tata letak (layout), label status, dan nilai data angka pada kotak infografis dibanding OCR lokal yang terpotong pada kata 'Nee...'.
 

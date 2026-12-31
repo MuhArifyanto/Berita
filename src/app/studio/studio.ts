@@ -67,6 +67,24 @@ export class StudioComponent implements OnInit, OnDestroy {
   readonly ocrMode = signal<'ocr_only' | 'ocr_llm' | 'hybrid_compare'>('hybrid_compare');
   readonly ocrResult = signal<OcrAnalysisResult | null>(null);
   readonly ocrOutputTail = signal('');
+  readonly showRawOcr = signal(false);
+
+  imageTypeLabel(kind?: string): string {
+    const map: Record<string, string> = {
+      infografis_ber_teks: 'Infografis Berteks',
+      foto_kejadian: 'Foto Kejadian',
+      dokumen_pengumuman: 'Dokumen / Pengumuman',
+      tangkapan_layar_berita: 'Screenshot Berita',
+    };
+    return kind ? (map[kind] || kind) : 'Foto / Dokumen';
+  }
+
+  severityColor(level?: string): string {
+    if (level === 'Kritis' || level === 'Tinggi') return '#dc2626';
+    if (level === 'Sedang') return '#d97706';
+    if (level === 'Rendah') return '#16a34a';
+    return '#64748b';
+  }
 
   // Database CRUD + Pagination
   readonly dbArticles = signal<Article[]>([]);
@@ -512,6 +530,7 @@ export class StudioComponent implements OnInit, OnDestroy {
 
     req$.pipe(finalize(() => this.busyMessage.set(null))).subscribe({
       next: (res) => {
+        this.showRawOcr.set(false);
         this.ocrResult.set(res);
         this.notify('ok', `Analisis selesai (${res.filename}) — ${res.vlm_available ? 'Hybrid OCR + Gemini VLM' : 'OCR Lokal'}.`);
         this.loadOcrData();
@@ -522,6 +541,7 @@ export class StudioComponent implements OnInit, OnDestroy {
   }
 
   loadHistoryItem(item: OcrAnalysisResult): void {
+    this.showRawOcr.set(false);
     this.ocrResult.set(item);
   }
 

@@ -266,27 +266,27 @@
       </div>
     </section>
 
-    <!-- Promo Banner -->
-    <section class="promo section" aria-label="Promo">
+    <!-- Promo Banner: Siaga & Mitigasi Bencana -->
+    <section class="promo section" aria-label="Siaga dan Mitigasi Bencana">
       <div class="container">
         <div class="promo__banner">
           <div class="promo__copy">
-            <span class="promo__eyebrow">Kuliner Bias</span>
-            <h2 class="promo__title">Kuliner Hangat di Dingin Gunung Bromo</h2>
+            <span class="promo__eyebrow">Siaga Bencana</span>
+            <h2 class="promo__title">Pantau &amp; Analisis Infografis Bencana Secara Otomatis</h2>
             <p class="promo__sub">
-              Di tengah suhu dingin Bromo, hidangan tradisional seperti nasi aron hingga wedang jahe menjadi daya tarik tersendiri wisatawan.
+              Ekstrak teks peringatan dini BMKG, laporan gempa, erupsi, hingga foto kejadian menggunakan Hybrid Tesseract OCR dan Gemini Vision AI.
             </p>
             <a routerLink="/studio" class="promo__cta">Buka Automation Studio &amp; OCR/VLM →</a>
           </div>
           <div class="promo__polaroids" aria-hidden="true">
             <div class="polaroid polaroid--1">
-              <img src="/bromo-landscape.png" alt="Pemandangan Bromo" style="object-fit: cover;" (error)="handleImageError($event)" />
+              <img src="/siaga-cuaca.png" alt="Infografis Cuaca Ekstrem BMKG" style="object-fit: cover;" (error)="handleImageError($event)" />
             </div>
             <div class="polaroid polaroid--2">
-              <img src="/bromo-crowd.jpg" alt="Wisatawan Bromo" style="object-fit: cover;" (error)="handleImageError($event)" />
+              <img src="/siaga-gempa.png" alt="Infografis Gempa Bumi Trenggalek" style="object-fit: cover;" (error)="handleImageError($event)" />
             </div>
             <div class="polaroid polaroid--3">
-              <img src="/bromo-landscape.png" alt="Gunung Bromo Sunset" style="object-fit: cover;" (error)="handleImageError($event)" />
+              <img src="/siaga-erupsi.png" alt="Infografis Erupsi Gunung Semeru" style="object-fit: cover;" (error)="handleImageError($event)" />
             </div>
           </div>
         </div>
@@ -298,7 +298,7 @@
   <footer class="footer">
     <div class="container footer__grid">
       <div class="footer__brand">
-        <a class="logo logo--light" href="/">
+        <a class="logo logo--light" routerLink="/">
           <span class="logo__mark" aria-hidden="true">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <defs>
