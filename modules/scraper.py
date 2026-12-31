@@ -11,13 +11,14 @@ import logging
 import re
 import time
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import requests
 from bs4 import BeautifulSoup
 from defusedxml import ElementTree as SafeET
 
-from modules.config import RAW_CSV_PATH
-from modules.preprocessing import save_raw_csv
+from modules.config import DATA_DIR, RAW_CSV_PATH
+from modules.preprocessing import is_disaster_article, save_raw_csv
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +112,20 @@ def _extract_image_from_rss_item(item: Any, description_raw: str) -> str:
     return ""
 
 
+def upgrade_detik_image_url(url: str, min_width: int = 1200) -> str:
+    """Menaikkan resolusi thumbnail CDN detik.net.id (CNN/CNBC) agar gambar tetap tajam HD."""
+    if not url or "detik.net.id" not in url.lower():
+        return url
+    parts = urlsplit(url.strip())
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    w_raw = query.get("w")
+    if w_raw and w_raw.isdigit() and int(w_raw) < min_width:
+        query["w"] = str(min_width)
+        query.setdefault("q", "90")
+        return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+    return url
+
+
 def _parse_rss_xml(xml_bytes: bytes, source: dict[str, str], limit: int) -> list[dict[str, Any]]:
     """Mem-parsing dokumen XML RSS 2.0 secara aman (defusedxml, anti XXE/XML Bomb)."""
     results: list[dict[str, Any]] = []
@@ -134,8 +149,8 @@ def _parse_rss_xml(xml_bytes: bytes, source: dict[str, str], limit: int) -> list
                 "content_snippet": description,
                 "raw_date": pub_date,
                 "author": author,
-                "image_small": image_url,
-                "image_large": image_url,
+                "image_small": upgrade_detik_image_url(image_url, min_width=650),
+                "image_large": upgrade_detik_image_url(image_url, min_width=1200),
             }
         )
     return results
@@ -167,8 +182,8 @@ def _fetch_fallback_api(limit_per_endpoint: int = 20) -> list[dict[str, Any]]:
                         "content_snippet": item.get("contentSnippet", ""),
                         "raw_date": item.get("isoDate", ""),
                         "author": ep["source_name"],
-                        "image_small": small or large,
-                        "image_large": large or small,
+                        "image_small": upgrade_detik_image_url(small or large, min_width=650),
+                        "image_large": upgrade_detik_image_url(large or small, min_width=1200),
                     }
                 )
         except Exception as exc:
@@ -176,12 +191,141 @@ def _fetch_fallback_api(limit_per_endpoint: int = 20) -> list[dict[str, Any]]:
     return collected
 
 
+DETIK_ARTICLE_URL_RE = re.compile(
+    r"https?://(?P<host>[a-z0-9\-]+)\.detik\.com/(?P<path>(?:[a-z0-9\-]+/)*?)d-(?P<id>\d+)"
+)
+DETIK_REL_DATE_RE = re.compile(r"(\d+)\s*(detik|menit|jam|hari)\s+yang\s+lalu", re.IGNORECASE)
+DETIK_ABS_DATE_RE = re.compile(
+    r"(\d{1,2})\s+(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Ags|Sep|Okt|Nov|Des)[a-z]*\s+(\d{4})"
+    r"(?:\s+(\d{1,2}):(\d{2}))?",
+    re.IGNORECASE,
+)
+DETIK_MONTH_MAP = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "jun": 6,
+    "jul": 7, "agu": 8, "ags": 8, "sep": 9, "okt": 10, "nov": 11, "des": 12,
+}
+DETIK_INDEX_URLS = [
+    "https://news.detik.com/indeks",
+]
+
+
+def _parse_detik_date_to_iso(raw_text: str) -> str:
+    """Mengubah tanggal Indonesia / waktu relatif detik.com menjadi string ISO-8601 UTC."""
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone(timedelta(hours=7)))  # WIB
+    m = DETIK_ABS_DATE_RE.search(raw_text or "")
+    if m:
+        day, mon, year, hh, mm = m.groups()
+        month = DETIK_MONTH_MAP.get(mon.lower()[:3], 1)
+        dt = datetime(int(year), month, int(day), int(hh or 0), int(mm or 0), tzinfo=timezone(timedelta(hours=7)))
+        return dt.astimezone(timezone.utc).isoformat()
+    m_rel = DETIK_REL_DATE_RE.search(raw_text or "")
+    if m_rel:
+        n = int(m_rel.group(1))
+        unit = m_rel.group(2).lower()
+        delta = {
+            "detik": timedelta(seconds=n),
+            "menit": timedelta(minutes=n),
+            "jam": timedelta(hours=n),
+            "hari": timedelta(days=n),
+        }[unit]
+        return (now - delta).astimezone(timezone.utc).isoformat()
+    return now.astimezone(timezone.utc).isoformat()
+
+
+def scrape_detik_disaster_index(
+    session: requests.Session,
+    max_pages: int = 8,
+    target_disaster: int = 25,
+    delay: float = 0.6,
+) -> tuple[list[dict[str, Any]], int]:
+    """Pengembangan langsung scraper UTS detik.com/indeks (HTML BeautifulSoup + gambar HD)."""
+    collected: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    matched = 0
+    raw_txt_lines: list[str] = []
+
+    for base_url in DETIK_INDEX_URLS:
+        for page in range(1, max_pages + 1):
+            if matched >= target_disaster:
+                break
+            url = base_url if page == 1 else f"{base_url}?page={page}"
+            try:
+                resp = session.get(url, timeout=REQUEST_TIMEOUT)
+                resp.raise_for_status()
+                html = resp.text
+            except Exception as exc:
+                logger.warning("detik.com indeks halaman %d gagal: %s", page, exc)
+                break
+
+            soup = BeautifulSoup(html, "html.parser")
+            headings = soup.find_all(["h2", "h3"])
+            if not headings:
+                break
+            for h in headings:
+                a = h.find("a", href=True)
+                if not a:
+                    continue
+                link = urljoin(url, a["href"]).strip()
+                if not DETIK_ARTICLE_URL_RE.search(link) or link in seen_urls:
+                    continue
+                title = re.sub(r"\s+", " ", a.get_text(" ", strip=True) or a.get("title", "")).strip()
+                if not title:
+                    continue
+                seen_urls.add(link)
+
+                # Cari container kartu artikel terdekat untuk waktu & thumbnail
+                container = h
+                for parent in h.parents:
+                    if parent.name in ("body", "html", "[document]") or len(parent.find_all(["h2", "h3"])) > 1:
+                        break
+                    container = parent
+                meta_text = container.get_text(" ", strip=True).replace(title, " ")
+                for el in container.find_all(["span", "time", "div"], title=True):
+                    meta_text += " " + str(el.get("title", ""))
+                m_date = DETIK_ABS_DATE_RE.search(meta_text) or DETIK_REL_DATE_RE.search(meta_text)
+                raw_date_str = m_date.group(0) if m_date else ""
+                raw_txt_lines.append(f"{title.replace('||', '|')} || {link} || {raw_date_str}")
+
+                img_tag = container.find("img")
+                img_url = ""
+                if img_tag:
+                    img_url = str(img_tag.get("src") or img_tag.get("data-src") or "").strip()
+
+                item = {
+                    "source_name": "detik.com",
+                    "source_url": "https://news.detik.com",
+                    "category_hint": "bencana-umum",
+                    "title": title,
+                    "link": link,
+                    "content_snippet": title,
+                    "raw_date": _parse_detik_date_to_iso(raw_date_str),
+                    "author": "detik.com",
+                    "image_small": upgrade_detik_image_url(img_url, min_width=650),
+                    "image_large": upgrade_detik_image_url(img_url, min_width=1200),
+                }
+                collected.append(item)
+                if is_disaster_article(title):
+                    matched += 1
+            if page < max_pages and matched < target_disaster:
+                time.sleep(delay)
+
+    if raw_txt_lines:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        (DATA_DIR / "raw_data.txt").write_text("\n".join(raw_txt_lines) + "\n", encoding="utf-8")
+
+    return collected, matched
+
+
 def scrape_news(
     categories: list[str] | None = None,
-    limit_per_source: int = 12,
+    limit_per_source: int = 20,
     save_csv: bool = True,
+    include_detik: bool = True,
+    detik_pages: int = 8,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Menjalankan scraping multi-sumber berita dan menyimpan data/raw_data.csv."""
+    """Menjalankan scraping multi-sumber berita bencana alam (detik.com UTS + RSS resmi)."""
     selected = RSS_SOURCES
     if categories:
         wanted = {c.lower().strip() for c in categories if c.strip()}
@@ -196,6 +340,22 @@ def scrape_news(
     session = requests.Session()
     session.headers.update(HEADERS)
 
+    # 1. Sumber utama UTS: detik.com/indeks (dipindai untuk berita bencana alam)
+    detik_matched = 0
+    if include_detik:
+        try:
+            detik_items, detik_matched = scrape_detik_disaster_index(
+                session,
+                max_pages=detik_pages,
+                target_disaster=max(20, limit_per_source),
+            )
+            raw_items.extend(detik_items)
+            sources_ok.append(f"detik.com indeks ({detik_matched} cocok bencana)")
+        except Exception as exc:
+            logger.warning("detik.com indeks gagal: %s", exc)
+            sources_failed.append(f"detik.com indeks: {exc}")
+
+    # 2. Sumber pengembangan UAS: RSS resmi CNN Indonesia, Antara News, CNBC Indonesia
     for idx, src in enumerate(selected):
         label = f"{src['source_name']} ({src['category_hint']})"
         try:
@@ -210,9 +370,12 @@ def scrape_news(
             time.sleep(SOURCE_DELAY_SEC)
 
     used_fallback = False
-    if len(raw_items) < 10:
-        logger.info("RSS menghasilkan sedikit data (%d), mencoba fallback API.", len(raw_items))
-        fallback_items = _fetch_fallback_api(limit_per_endpoint=max(limit_per_source, 15))
+    disaster_candidates = sum(
+        1 for it in raw_items if is_disaster_article(it.get("title", ""), it.get("content_snippet", ""))
+    )
+    if disaster_candidates < 5:
+        logger.info("Kandidat bencana masih sedikit (%d), mencoba fallback API.", disaster_candidates)
+        fallback_items = _fetch_fallback_api(limit_per_endpoint=max(limit_per_source, 20))
         if fallback_items:
             raw_items.extend(fallback_items)
             used_fallback = True
@@ -222,6 +385,8 @@ def scrape_news(
 
     summary = {
         "raw_count": len(raw_items),
+        "disaster_candidates": disaster_candidates,
+        "detik_matched": detik_matched,
         "sources_ok": sources_ok,
         "sources_failed": sources_failed,
         "used_fallback_api": used_fallback,

@@ -126,20 +126,17 @@ export class NewsDetailComponent implements OnInit {
   getCategoryColor(category: string): string {
     const map: Record<string, string> = {
       Terbaru: '#1e88e5',
-      Nasional: '#2563eb',
-      Internasional: '#7c3aed',
-      Ekonomi: '#065f46',
-      Olahraga: '#16a34a',
-      Hiburan: '#ea580c',
-      'Gaya Hidup': '#db2777',
-      Kesehatan: '#0891b2',
-      Otomotif: '#d97706',
-      Teknologi: '#0f766e',
-      Politik: '#dc2626',
-      Foto: '#6d28d9',
-      Video: '#9333ea',
+      Banjir: '#2563eb',
+      'Gempa Bumi': '#dc2626',
+      'Tanah Longsor': '#b45309',
+      Tsunami: '#0369a1',
+      'Erupsi Gunung': '#ea580c',
+      'Puting Beliung': '#4f46e5',
+      Karhutla: '#b91c1c',
+      Kekeringan: '#ca8a04',
+      'Bencana Umum': '#0f766e',
     };
-    return map[category] ?? '#1e88e5';
+    return map[category] ?? '#0f766e';
   }
 
   sentimentColor(sentiment?: string): string {

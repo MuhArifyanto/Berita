@@ -42,12 +42,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly subscribeStatus = signal<string | null>(null);
   readonly subscribeLoading = signal(false);
 
-  readonly heroSlides = computed<HeroSlide[]>(() =>
-    this.articles().slice(0, 3).map((a) => ({
+  readonly heroSlides = computed<HeroSlide[]>(() => {
+    const withImg = this.articles().filter((a) => Boolean(a.image?.large));
+    const pool = withImg.length >= 3 ? withImg : this.articles();
+    return pool.slice(0, 3).map((a) => ({
       ...a,
-      label: 'Headline',
-    }))
-  );
+      label: 'Headline Bencana',
+    }));
+  });
 
   readonly popularNews = computed(() =>
     this.popularFromDb().length > 0 ? this.popularFromDb().slice(0, 3) : this.articles().slice(3, 6)
@@ -56,12 +58,12 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   readonly footerExplore = [
     { label: 'Beranda', link: '/' },
-    { label: 'Kesehatan', link: '/kategori/kesehatan' },
-    { label: 'Otomotif', link: '/kategori/otomotif' },
-    { label: 'Politik', link: '/kategori/politik' },
-    { label: 'Olahraga', link: '/kategori/olahraga' },
-    { label: 'Nasional', link: '/kategori/nasional' },
-    { label: 'Internasional', link: '/kategori/internasional' },
+    { label: 'Banjir', link: '/kategori/banjir' },
+    { label: 'Gempa Bumi', link: '/kategori/gempa-bumi' },
+    { label: 'Tanah Longsor', link: '/kategori/tanah-longsor' },
+    { label: 'Tsunami', link: '/kategori/tsunami' },
+    { label: 'Erupsi Gunung', link: '/kategori/erupsi-gunung-api' },
+    { label: 'Karhutla', link: '/kategori/kebakaran-hutan' },
   ];
 
   readonly footerHelp = [
@@ -244,21 +246,18 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   getCategoryColor(category: string): string {
     const map: Record<string, string> = {
-      Terbaru:        '#1e88e5',
-      Nasional:       '#2563eb',
-      Internasional:  '#7c3aed',
-      Ekonomi:        '#065f46',
-      Olahraga:       '#16a34a',
-      Hiburan:        '#ea580c',
-      'Gaya Hidup':   '#db2777',
-      Kesehatan:      '#0891b2',
-      Otomotif:       '#d97706',
-      Teknologi:      '#0f766e',
-      Politik:        '#dc2626',
-      Foto:           '#6d28d9',
-      Video:          '#9333ea',
+      Terbaru:         '#1e88e5',
+      Banjir:          '#2563eb',
+      'Gempa Bumi':    '#dc2626',
+      'Tanah Longsor': '#b45309',
+      Tsunami:         '#0369a1',
+      'Erupsi Gunung': '#ea580c',
+      'Puting Beliung': '#4f46e5',
+      Karhutla:        '#b91c1c',
+      Kekeringan:      '#ca8a04',
+      'Bencana Umum':  '#0f766e',
     };
-    return map[category] ?? '#1e88e5';
+    return map[category] ?? '#0f766e';
   }
 
   handleImageError(event: Event): void {

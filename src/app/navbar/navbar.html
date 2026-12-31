@@ -11,7 +11,7 @@
         <div class="ticker__track">
           <div class="ticker__group">
             @for (item of breakingItems(); track item.id) {
-              <a class="ticker__item" (click)="goToArticle(item.id)" tabindex="0" role="button" (keydown.enter)="goToArticle(item.id)">
+              <a class="ticker__item" [routerLink]="['/berita', item.id]" (click)="closeSearch(); closeMenu()">
                 <span class="ticker__cat">{{ item.category }}</span>
                 <span class="ticker__text">{{ item.title }}</span>
               </a>
@@ -20,7 +20,7 @@
           </div>
           <div class="ticker__group" aria-hidden="true">
             @for (item of breakingItems(); track item.id + '_dup') {
-              <a class="ticker__item" (click)="goToArticle(item.id)" tabindex="-1">
+              <a class="ticker__item" [routerLink]="['/berita', item.id]" (click)="closeSearch(); closeMenu()" tabindex="-1">
                 <span class="ticker__cat">{{ item.category }}</span>
                 <span class="ticker__text">{{ item.title }}</span>
               </a>
@@ -30,7 +30,7 @@
         </div>
       } @else {
         <div class="ticker__loading">
-          <span>Memuat headline berita terbaru dari CNN Indonesia, Antara News, dan CNBC Indonesia...</span>
+          <span>Memuat berita bencana alam terbaru dari detik.com, CNN Indonesia, Antara News, dan CNBC Indonesia...</span>
         </div>
       }
     </div>
@@ -54,10 +54,8 @@
     <div class="container header__inner">
       <a
         class="logo"
-        (click)="goHome()"
-        tabindex="0"
-        role="button"
-        (keydown.enter)="goHome()"
+        routerLink="/"
+        (click)="closeMenu()"
         aria-label="Berita Kini beranda"
       >
         <span class="logo__mark" aria-hidden="true">
@@ -89,7 +87,7 @@
           <circle cx="11" cy="11" r="8" />
           <path d="M21 21l-4.35-4.35" />
         </svg>
-        <span class="search-pill__text">Cari berita, kategori, atau topik...</span>
+        <span class="search-pill__text">Cari berita bencana, lokasi, atau BMKG...</span>
         <kbd class="search-pill__kbd">Ctrl K</kbd>
       </button>
 
@@ -145,20 +143,17 @@
       <nav class="nav" aria-label="Kategori berita">
         <a
           class="nav__link"
-          [class.nav__link--active]="isHomeActive()"
-          (click)="goHome()"
-          tabindex="0"
-          role="button"
-          (keydown.enter)="goHome()"
+          routerLink="/"
+          routerLinkActive="nav__link--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMenu()"
         >Beranda</a>
         @for (link of navItems; track link.slug) {
           <a
             class="nav__link"
-            [class.nav__link--active]="isActive(link.slug)"
-            (click)="goToCategory(link.slug)"
-            tabindex="0"
-            role="button"
-            (keydown.enter)="goToCategory(link.slug)"
+            [routerLink]="['/kategori', link.slug]"
+            routerLinkActive="nav__link--active"
+            (click)="closeMenu()"
           >{{ link.label }}</a>
         }
       </nav>
@@ -169,20 +164,18 @@
   @if (menuOpen()) {
     <div class="mobile-menu">
       <nav class="mobile-nav">
-        <a class="mobile-nav__link" [class.mobile-nav__link--active]="isHomeActive()" (click)="goHome()" tabindex="0" role="button" (keydown.enter)="goHome()">Beranda</a>
+        <a class="mobile-nav__link" routerLink="/" routerLinkActive="mobile-nav__link--active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Beranda</a>
         @for (link of navItems; track link.slug) {
           <a
             class="mobile-nav__link"
-            [class.mobile-nav__link--active]="isActive(link.slug)"
-            (click)="goToCategory(link.slug)"
-            tabindex="0"
-            role="button"
-            (keydown.enter)="goToCategory(link.slug)"
+            [routerLink]="['/kategori', link.slug]"
+            routerLinkActive="mobile-nav__link--active"
+            (click)="closeMenu()"
           >{{ link.label }}</a>
         }
         <div class="mobile-nav__divider"></div>
-        <a class="mobile-nav__link" [class.mobile-nav__link--active]="isSubscribeActive()" (click)="goToSubscribe()" tabindex="0" role="button" (keydown.enter)="goToSubscribe()">✉ Langganan Digest</a>
-        <a class="mobile-nav__link mobile-nav__link--studio" [class.mobile-nav__link--active]="isStudioActive()" (click)="goToStudio()" tabindex="0" role="button" (keydown.enter)="goToStudio()">⚡ Studio AI &amp; OCR</a>
+        <a class="mobile-nav__link" routerLink="/langganan" routerLinkActive="mobile-nav__link--active" (click)="closeMenu()">✉ Langganan Digest</a>
+        <a class="mobile-nav__link mobile-nav__link--studio" routerLink="/studio" routerLinkActive="mobile-nav__link--active" (click)="closeMenu()">⚡ Studio AI &amp; OCR</a>
       </nav>
     </div>
   }
@@ -204,7 +197,7 @@
           #searchInput
           type="search"
           class="search-modal__input"
-          placeholder="Cari berita berdasarkan judul, kategori, atau topik..."
+          placeholder="Cari berita bencana alam (banjir, gempa, longsor, lokasi)..."
           [value]="searchQuery()"
           (input)="onSearchInput($event)"
           aria-label="Kotak pencarian global"
@@ -220,11 +213,11 @@
             <p>Mulai ketikkan kata kunci untuk mencari berita terkini, terpopuler, dan lainnya.</p>
             <div class="search-modal__suggestions">
               <span class="search-modal__hint">Cobalah: </span>
-              <button type="button" class="search-modal__badge" (click)="applySuggestion('PSSI')">PSSI</button>
-              <button type="button" class="search-modal__badge" (click)="applySuggestion('Investasi')">Investasi</button>
-              <button type="button" class="search-modal__badge" (click)="applySuggestion('Cuaca')">Cuaca</button>
+              <button type="button" class="search-modal__badge" (click)="applySuggestion('Gempa')">Gempa</button>
+              <button type="button" class="search-modal__badge" (click)="applySuggestion('Banjir')">Banjir</button>
+              <button type="button" class="search-modal__badge" (click)="applySuggestion('Longsor')">Longsor</button>
+              <button type="button" class="search-modal__badge" (click)="applySuggestion('Semeru')">Semeru</button>
               <button type="button" class="search-modal__badge" (click)="applySuggestion('BMKG')">BMKG</button>
-              <button type="button" class="search-modal__badge" (click)="applySuggestion('AI')">AI</button>
             </div>
           </div>
         } @else {
@@ -242,7 +235,7 @@
               <ul class="search-results-list">
                 @for (res of searchResults(); track res.id) {
                   <li>
-                    <a class="search-result-item" (click)="goToArticle(res.id)" tabindex="0" role="button" (keydown.enter)="goToArticle(res.id)">
+                    <a class="search-result-item" [routerLink]="['/berita', res.id]" (click)="closeSearch(); closeMenu()">
                       <img class="search-result-item__img" [src]="res.image.small" [alt]="res.title" width="60" height="60" (error)="handleImageError($event)" />
                       <div class="search-result-item__body">
                         <span class="search-result-item__cat" [style.color]="getCategoryColor(res.category)">{{ res.category }}</span>

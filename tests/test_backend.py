@@ -68,37 +68,51 @@ def _sample_raw_articles() -> list[dict]:
             "content_snippet": "Invalid",
         },
         {
-            "source_name": "CNBC Indonesia",
-            "source_url": "https://www.cnbcindonesia.com",
-            "category_hint": "ekonomi",
-            "title": "IHSG Menguat & Pertumbuhan Ekonomi Nasional Positif Rekor Baru",
-            "link": "https://www.cnbcindonesia.com/market/20261229-ihsg-rekor",
-            "content_snippet": "Pasar saham naik signifikan berkat inovasi dan investasi teknologi AI.",
+            "source_name": "detik.com",
+            "source_url": "https://news.detik.com",
+            "category_hint": "gempa-bumi",
+            "title": "Gempa M 6,4 Guncang Trenggalek Terasa Hingga Yogyakarta",
+            "link": "https://news.detik.com/berita/d-8821019/gempa-trenggalek",
+            "content_snippet": "BMKG mencatat gempa bumi berkekuatan magnitudo 6,4 mengguncang wilayah Trenggalek.",
             "raw_date": "2026-12-29T07:30:00Z",
-            "author": "CNBC Indonesia",
+            "author": "detik.com",
             "image_small": "https://example.com/b.jpg",
             "image_large": "https://example.com/b.jpg",
+        },
+        # Bukan bencana alam (harus disaring keluar oleh disaster_only=True)
+        {
+            "source_name": "CNN Indonesia",
+            "source_url": "https://www.cnnindonesia.com",
+            "category_hint": "olahraga",
+            "title": "Arsenal Menang Tipis 2-1 di Premier League",
+            "link": "https://www.cnnindonesia.com/olahraga/20261229-arsenal-menang",
+            "content_snippet": "Pertandingan sepak bola berlangsung seru di London.",
+            "raw_date": "2026-12-29T06:00:00Z",
         },
     ]
 
 
 def test_preprocessing_validates_deduplicates_and_classifies():
+    from modules.preprocessing import is_disaster_article
+
     processed = preprocess_articles(_sample_raw_articles())
     assert len(processed) == 2
     assert "<b>" not in processed[0]["title"]
     assert "&amp;" not in processed[0]["title"]
 
     cats = {p["category_slug"] for p in processed}
-    assert "nasional" in cats
-    assert "ekonomi" in cats
+    assert "banjir" in cats
+    assert "gempa-bumi" in cats
+    assert is_disaster_article("Arsenal Menang Tipis 2-1") is False
+    assert is_disaster_article("Erupsi Gunung Semeru Muntahkan Abu Vulkanik") is True
 
     sent_neg, _ = analyze_sentiment_simple("Banjir dan gempa menyebabkan warga waspada bahaya")
     sent_pos, _ = analyze_sentiment_simple("Timnas menang juara sukses mencatat rekor terbaik")
     assert sent_neg == "Negatif"
     assert sent_pos == "Positif"
     assert "bmkg" in extract_keywords("BMKG BMKG cuaca ekstrem Jakarta")
-    slug, name = detect_category("https://example.com/x", "Peluncuran mobil listrik Hyundai", "otomotif terbaru")
-    assert slug == "otomotif" and name == "Otomotif"
+    slug, name = detect_category("https://example.com/x", "Tanah Longsor Terjang Wonosobo", "evakuasi BPBD")
+    assert slug == "tanah-longsor" and name == "Tanah Longsor"
 
 
 def test_sqlite_crud_join_and_backup_excludes_secrets(tmp_path: Path):
@@ -127,7 +141,7 @@ def test_sqlite_crud_join_and_backup_excludes_secrets(tmp_path: Path):
     assert created["categorySlug"] == "teknologi"
 
     # JOIN Read + Comments CRUD
-    items, total = get_articles(search="BMKG", db_path=db_path)
+    items, total = get_articles(search="Banjir", db_path=db_path)
     assert total == 1
     bmkg_id = items[0]["id"]
 
@@ -185,11 +199,11 @@ def test_keyword_alert_notification_dry_run(tmp_path: Path, monkeypatch):
     init_db(db_path)
     upsert_alert_rule("BMKG", "log", db_path=db_path)
     processed = preprocess_articles(_sample_raw_articles())
-    # Artikel 1 cocok BMKG+banjir, Artikel 2 cocok kata utuh "AI"
+    # Artikel 1 cocok BMKG+banjir, Artikel 2 cocok kata utuh "gempa" + "BMKG"
     res = check_and_notify_keyword_alerts(processed, db_path=db_path)
     assert res["matched_count"] == 2
     all_kws = {kw.lower() for m in res["matches"] for kw in m["keywords"]}
-    assert "bmkg" in all_kws and "ai" in all_kws
+    assert "bmkg" in all_kws and "gempa" in all_kws
 
     # Pastikan kata pendek "AI" TIDAK salah cocok pada substring "kenaikan"
     false_pos = [{"title": "Kenaikan harga pangan", "link": "https://example.com/x", "content_snippet": "Berita baik hari ini", "category_name": "Ekonomi"}]
@@ -243,7 +257,8 @@ def test_fastapi_health_and_categories():
 
     cats = client.get("/api/categories")
     assert cats.status_code == 200
-    assert any(c["slug"] == "teknologi" for c in cats.json())
+    assert any(c["slug"] == "banjir" for c in cats.json())
+    assert any(c["slug"] == "gempa-bumi" for c in cats.json())
 
 
 def test_p1_security_headers_cors_and_upload_validation(monkeypatch):
@@ -461,10 +476,10 @@ def test_p0_formula_injection_and_xxe_defense(tmp_path: Path):
         {
             "source_name": "Test",
             "source_url": "https://example.com",
-            "category_hint": "nasional",
+            "category_hint": "bencana-umum",
             "title": "=HYPERLINK(\"http://evil.example\",\"Klik\")",
             "link": "https://example.com/formula-test",
-            "content_snippet": "Konten normal berita uji coba formula.",
+            "content_snippet": "Peringatan banjir dan cuaca ekstrem untuk uji coba formula.",
             "raw_date": "2026-12-29T08:00:00Z",
         }
     ]
@@ -619,25 +634,25 @@ def test_open_public_subscriber_topics_and_unsubscribe(tmp_path: Path, monkeypat
     sub2 = add_subscriber(
         "pembaca@example.com",
         "Andi",
-        categories=["teknologi", "olahraga"],
-        keywords=["AI"],
+        categories=["banjir", "gempa-bumi"],
+        keywords=["BMKG"],
         db_path=db_path,
     )
-    assert set(sub2["categories"]) == {"teknologi", "olahraga"}
-    assert sub2["keywords"] == ["AI"]
+    assert set(sub2["categories"]) == {"banjir", "gempa-bumi"}
+    assert sub2["keywords"] == ["BMKG"]
 
     # include_tokens=False tidak boleh membocorkan unsubscribe_token
     public_view = get_subscribers(include_tokens=False, db_path=db_path)
     assert "unsubscribe_token" not in public_view[0]
 
-    # Filter personalisasi hanya meloloskan berita teknologi/olahraga yang mengandung kata utuh "AI"
+    # Filter personalisasi hanya meloloskan berita banjir/gempa yang mengandung kata utuh "BMKG"
     articles = [
-        {"title": "Riset AI Terbaru", "content_snippet": "Startup AI berkembang", "category_slug": "teknologi", "category_name": "Teknologi", "link": "https://example.com/1"},
-        {"title": "Kenaikan Harga Beras", "content_snippet": "Pasar ekonomi", "category_slug": "ekonomi", "category_name": "Ekonomi", "link": "https://example.com/2"},
-        {"title": "Update Aplikasi Baru", "content_snippet": "Fitur ponsel", "category_slug": "teknologi", "category_name": "Teknologi", "link": "https://example.com/3"},
+        {"title": "BMKG Rilis Peringatan Banjir", "content_snippet": "Cuaca ekstrem", "category_slug": "banjir", "category_name": "Banjir", "link": "https://example.com/1"},
+        {"title": "Update Erupsi Gunung", "content_snippet": "Abu vulkanik", "category_slug": "erupsi-gunung-api", "category_name": "Erupsi Gunung", "link": "https://example.com/2"},
+        {"title": "Banjir Lokal di Bekasi", "content_snippet": "Genangan air", "category_slug": "banjir", "category_name": "Banjir", "link": "https://example.com/3"},
     ]
     matched = _filter_articles_for_subscriber(articles, sub2)
-    assert len(matched) == 1 and matched[0]["title"] == "Riset AI Terbaru"
+    assert len(matched) == 1 and matched[0]["title"] == "BMKG Rilis Peringatan Banjir"
 
     sent = send_personalized_subscriber_alerts(articles, db_path=db_path)
     assert len(sent) == 1 and sent[0]["status"] == "dry_run"
@@ -656,7 +671,7 @@ def test_open_public_subscriber_topics_and_unsubscribe(tmp_path: Path, monkeypat
 
     r_create = client.post(
         "/api/subscribers",
-        json={"email": "uji@example.com", "name": "Sari", "categories": ["teknologi"], "keywords": ["BMKG"]},
+        json={"email": "uji@example.com", "name": "Sari", "categories": ["banjir"], "keywords": ["BMKG"]},
     )
     assert r_create.status_code == 201
     assert "unsubscribe_token" not in r_create.json()["subscriber"]
@@ -666,6 +681,32 @@ def test_open_public_subscriber_topics_and_unsubscribe(tmp_path: Path, monkeypat
     r_ok = client.get(f"/api/subscribers/unsubscribe?token={tok}")
     assert r_ok.status_code == 200
     assert "Berhasil Berhenti Berlangganan" in r_ok.text
+
+
+def test_upgrade_detik_image_url_to_hd():
+    from modules.scraper import upgrade_detik_image_url
+
+    cnn_low = "https://akcdn.detik.net.id/visual/2026/12/31/arsenal_169.jpeg?w=360&q=90"
+    assert "w=1200" in upgrade_detik_image_url(cnn_low, 1200)
+    assert "w=650" in upgrade_detik_image_url(cnn_low, 650)
+
+    cnbc_hd = "https://awsimages.detik.net.id/visual/2026/12/31/bps_169.png?w=1200&q=90"
+    assert upgrade_detik_image_url(cnbc_hd, 1200) == cnbc_hd
+    assert upgrade_detik_image_url(cnbc_hd, 650) == cnbc_hd  # tidak boleh turun resolusi
+
+    antara = "https://img.antaranews.com/cache/800x533/2026/12/31/foto.jpg"
+    assert upgrade_detik_image_url(antara, 1200) == antara
+
+
+def test_spa_static_missing_chunk_returns_404_and_html_no_cache():
+    from main import app
+
+    client = TestClient(app)
+    r_missing = client.get("/chunk-OLDHASH99.js")
+    assert r_missing.status_code == 404
+    r_route = client.get("/kategori/nasional")
+    assert r_route.status_code == 200
+    assert "no-cache" in r_route.headers.get("Cache-Control", "")
 
 
 

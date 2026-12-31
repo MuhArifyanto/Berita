@@ -194,7 +194,7 @@ class ArticleCreateRequest(BaseModel):
     title: str = Field(..., min_length=4, max_length=280)
     link: str = Field(..., min_length=8)
     contentSnippet: str = Field(default="")
-    categorySlug: str = Field(default="nasional")
+    categorySlug: str = Field(default="bencana-umum")
     sourceName: str = Field(default="Input Manual")
     author: str = Field(default="Redaksi")
     imageUrl: str = Field(default="")
@@ -731,6 +731,10 @@ async def api_ocr_upload_analyze(
 # ---------- Static Angular SPA Serving (Single-Port Tunnel / Deploy) ----------
 
 ANGULAR_DIST_DIR = (BASE_DIR / "dist" / "berita" / "browser").resolve()
+STATIC_ASSET_EXTS = {
+    ".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".webp",
+    ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".json", ".txt",
+}
 
 
 @app.get("/{full_path:path}", include_in_schema=False)
@@ -750,17 +754,22 @@ def serve_angular_spa(full_path: str):
         try:
             candidate.relative_to(ANGULAR_DIST_DIR)
             if candidate.is_file():
-                return FileResponse(str(candidate))
+                # Jangan cache HTML agar browser selalu mengambil hash chunk JS terbaru setelah rebuild
+                headers = {"Cache-Control": "no-cache"} if candidate.suffix.lower() == ".html" else {}
+                return FileResponse(str(candidate), headers=headers)
         except ValueError:
             raise HTTPException(status_code=403, detail="Akses path ditolak.")
+        # Jangan kembalikan index.csr.html (text/html) untuk aset statis / chunk JS yang sudah kedaluwarsa
+        if Path(full_path).suffix.lower() in STATIC_ASSET_EXTS:
+            raise HTTPException(status_code=404, detail="Aset statis tidak ditemukan. Silakan muat ulang halaman.")
 
     # Gunakan index.csr.html (SPA shell bersih tanpa flash halaman lain/hydration mismatch)
     csr_index = ANGULAR_DIST_DIR / "index.csr.html"
     if csr_index.exists():
-        return FileResponse(str(csr_index))
+        return FileResponse(str(csr_index), headers={"Cache-Control": "no-cache"})
     index_file = ANGULAR_DIST_DIR / "index.html"
     if index_file.exists():
-        return FileResponse(str(index_file))
+        return FileResponse(str(index_file), headers={"Cache-Control": "no-cache"})
     raise HTTPException(status_code=404, detail="index.html tidak ditemukan.")
 
 

@@ -25,12 +25,12 @@ export class HelpComponent implements OnInit {
 
   readonly footerExplore = [
     { label: 'Beranda', link: '/' },
-    { label: 'Kesehatan', link: '/kategori/kesehatan' },
-    { label: 'Otomotif', link: '/kategori/otomotif' },
-    { label: 'Politik', link: '/kategori/politik' },
-    { label: 'Olahraga', link: '/kategori/olahraga' },
-    { label: 'Nasional', link: '/kategori/nasional' },
-    { label: 'Internasional', link: '/kategori/internasional' },
+    { label: 'Banjir', link: '/kategori/banjir' },
+    { label: 'Gempa Bumi', link: '/kategori/gempa-bumi' },
+    { label: 'Tanah Longsor', link: '/kategori/tanah-longsor' },
+    { label: 'Tsunami', link: '/kategori/tsunami' },
+    { label: 'Erupsi Gunung', link: '/kategori/erupsi-gunung-api' },
+    { label: 'Karhutla', link: '/kategori/kebakaran-hutan' },
   ];
 
   readonly footerHelp = [

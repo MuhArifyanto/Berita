@@ -288,7 +288,10 @@ export class NewsService {
           link: item.link || '',
           contentSnippet: item.contentSnippet || '',
           isoDate: item.isoDate || new Date().toISOString(),
-          image: item.image || { small: '', large: '' },
+          image: {
+            small: this.upgradeDetikImageUrl(item.image?.small || item.image?.large || '', 650),
+            large: this.upgradeDetikImageUrl(item.image?.large || item.image?.small || '', 1200),
+          },
           excerpt: item.contentSnippet || '',
           category: detectedLabel,
           date: item.isoDate
@@ -305,6 +308,22 @@ export class NewsService {
           sentiment: 'Netral',
         };
       });
+  }
+
+  private upgradeDetikImageUrl(url: string, minWidth: number): string {
+    if (!url || !url.toLowerCase().includes('detik.net.id')) return url;
+    try {
+      const parsed = new URL(url.trim());
+      const current = parsed.searchParams.get('w');
+      if (current && /^\d+$/.test(current) && Number(current) < minWidth) {
+        parsed.searchParams.set('w', String(minWidth));
+        if (!parsed.searchParams.has('q')) parsed.searchParams.set('q', '90');
+        return parsed.toString();
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+    return url;
   }
 
   private detectCategoryFromUrl(link: string): string | null {

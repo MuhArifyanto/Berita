@@ -30,16 +30,15 @@ export class SubscribeComponent implements OnInit {
       next: (cats) => this.categories.set(cats),
       error: () => {
         this.categories.set([
-          { slug: 'nasional', name: 'Nasional', color: '#2563eb' },
-          { slug: 'internasional', name: 'Internasional', color: '#7c3aed' },
-          { slug: 'ekonomi', name: 'Ekonomi', color: '#065f46' },
-          { slug: 'olahraga', name: 'Olahraga', color: '#16a34a' },
-          { slug: 'teknologi', name: 'Teknologi', color: '#0f766e' },
-          { slug: 'kesehatan', name: 'Kesehatan', color: '#0891b2' },
-          { slug: 'hiburan', name: 'Hiburan', color: '#ea580c' },
-          { slug: 'otomotif', name: 'Otomotif', color: '#d97706' },
-          { slug: 'politik', name: 'Politik', color: '#dc2626' },
-          { slug: 'gaya-hidup', name: 'Gaya Hidup', color: '#db2777' },
+          { slug: 'banjir', name: 'Banjir', color: '#2563eb' },
+          { slug: 'gempa-bumi', name: 'Gempa Bumi', color: '#dc2626' },
+          { slug: 'tanah-longsor', name: 'Tanah Longsor', color: '#b45309' },
+          { slug: 'tsunami', name: 'Tsunami', color: '#0369a1' },
+          { slug: 'erupsi-gunung-api', name: 'Erupsi Gunung', color: '#ea580c' },
+          { slug: 'puting-beliung', name: 'Puting Beliung', color: '#4f46e5' },
+          { slug: 'kebakaran-hutan', name: 'Karhutla', color: '#b91c1c' },
+          { slug: 'kekeringan', name: 'Kekeringan', color: '#ca8a04' },
+          { slug: 'bencana-umum', name: 'Bencana Umum', color: '#0f766e' },
         ]);
       },
     });

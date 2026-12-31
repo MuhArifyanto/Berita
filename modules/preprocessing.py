@@ -13,7 +13,7 @@ import hashlib
 import html
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
-from modules.config import ORGANIZED_DIR, PROCESSED_CSV_PATH, RAW_CSV_PATH, ensure_directories
+from modules.config import ORGANIZED_DIR, OUTPUT_DIR, PROCESSED_CSV_PATH, RAW_CSV_PATH, ensure_directories
 
 MONTH_NAMES_ID = {
     1: "Januari",
@@ -38,56 +38,95 @@ MONTH_NAMES_ID = {
     12: "Desember",
 }
 
+MONTH_ABBR_ID = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "jun": 6,
+    "jul": 7, "agu": 8, "ags": 8, "sep": 9, "okt": 10, "nov": 11, "des": 12,
+}
+
+# Kategori Bencana Alam — pengembangan langsung dari JENIS di project UTS (detik.com)
 CATEGORY_META: dict[str, dict[str, str]] = {
-    "nasional": {"name": "Nasional", "color": "#2563eb"},
-    "internasional": {"name": "Internasional", "color": "#7c3aed"},
-    "ekonomi": {"name": "Ekonomi", "color": "#065f46"},
-    "olahraga": {"name": "Olahraga", "color": "#16a34a"},
-    "hiburan": {"name": "Hiburan", "color": "#ea580c"},
-    "teknologi": {"name": "Teknologi", "color": "#0f766e"},
-    "gaya-hidup": {"name": "Gaya Hidup", "color": "#db2777"},
-    "otomotif": {"name": "Otomotif", "color": "#d97706"},
-    "politik": {"name": "Politik", "color": "#dc2626"},
-    "kesehatan": {"name": "Kesehatan", "color": "#0891b2"},
+    "banjir": {"name": "Banjir", "color": "#2563eb"},
+    "gempa-bumi": {"name": "Gempa Bumi", "color": "#dc2626"},
+    "tanah-longsor": {"name": "Tanah Longsor", "color": "#b45309"},
+    "tsunami": {"name": "Tsunami", "color": "#0369a1"},
+    "erupsi-gunung-api": {"name": "Erupsi Gunung", "color": "#ea580c"},
+    "puting-beliung": {"name": "Puting Beliung", "color": "#4f46e5"},
+    "kebakaran-hutan": {"name": "Karhutla", "color": "#b91c1c"},
+    "kekeringan": {"name": "Kekeringan", "color": "#ca8a04"},
+    "bencana-umum": {"name": "Bencana Umum", "color": "#0f766e"},
     "terbaru": {"name": "Terbaru", "color": "#1e88e5"},
 }
 
+# Urutan prioritas pencocokan jenis bencana (selaras dengan UTS main.py)
+DISASTER_CLASSIFICATION_RULES: list[tuple[str, str]] = [
+    ("tsunami", "tsunami"),
+    ("likuefaksi", "bencana-umum"),
+    ("banjir bandang", "banjir"),
+    ("banjir rob", "banjir"),
+    ("banjir", "banjir"),
+    ("rob", "banjir"),
+    ("tanah longsor", "tanah-longsor"),
+    ("longsor", "tanah-longsor"),
+    ("gempa bumi", "gempa-bumi"),
+    ("gempa", "gempa-bumi"),
+    ("erupsi", "erupsi-gunung-api"),
+    ("letusan", "erupsi-gunung-api"),
+    ("gunung meletus", "erupsi-gunung-api"),
+    ("lahar", "erupsi-gunung-api"),
+    ("puting beliung", "puting-beliung"),
+    ("angin kencang", "puting-beliung"),
+    ("kebakaran hutan", "kebakaran-hutan"),
+    ("karhutla", "kebakaran-hutan"),
+    ("kekeringan", "kekeringan"),
+    ("abrasi", "bencana-umum"),
+    ("cuaca ekstrem", "bencana-umum"),
+    ("bnpb", "bencana-umum"),
+    ("bpbd", "bencana-umum"),
+    ("bmkg", "bencana-umum"),
+    ("bencana", "bencana-umum"),
+]
+
+# Seluruh kata kunci UTS + pendukung cuaca ekstrem
+DISASTER_KEYWORDS: tuple[str, ...] = (
+    "banjir", "longsor", "gempa", "tsunami", "erupsi", "letusan",
+    "puting beliung", "kekeringan", "karhutla", "kebakaran hutan",
+    "likuefaksi", "abrasi", "bencana", "bnpb", "bpbd",
+    "bmkg", "banjir bandang", "angin kencang", "gunung meletus", "lahar", "cuaca ekstrem",
+)
+
+DISASTER_PATTERN = re.compile(
+    r"\b(" + "|".join(re.escape(k) for k in sorted(DISASTER_KEYWORDS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+# Peta alias URL / kategori lama ke slug bencana
 URL_CATEGORY_MAP: dict[str, str] = {
-    "nasional": "nasional",
-    "internasional": "internasional",
-    "ekonomi": "ekonomi",
-    "bisnis": "ekonomi",
-    "market": "ekonomi",
-    "keuangan": "ekonomi",
-    "olahraga": "olahraga",
-    "bola": "olahraga",
-    "sport": "olahraga",
-    "hiburan": "hiburan",
-    "showbiz": "hiburan",
-    "teknologi": "teknologi",
-    "tekno": "teknologi",
-    "gaya-hidup": "gaya-hidup",
-    "lifestyle": "gaya-hidup",
-    "otomotif": "otomotif",
-    "politik": "politik",
-    "kesehatan": "kesehatan",
-    "health": "kesehatan",
-    "dunia": "internasional",
-    "humaniora": "nasional",
-    "hukum": "nasional",
+    "banjir": "banjir",
+    "gempa": "gempa-bumi",
+    "gempa-bumi": "gempa-bumi",
+    "longsor": "tanah-longsor",
+    "tanah-longsor": "tanah-longsor",
+    "tsunami": "tsunami",
+    "erupsi": "erupsi-gunung-api",
+    "erupsi-gunung-api": "erupsi-gunung-api",
+    "puting-beliung": "puting-beliung",
+    "karhutla": "kebakaran-hutan",
+    "kebakaran-hutan": "kebakaran-hutan",
+    "kekeringan": "kekeringan",
+    "bencana": "bencana-umum",
+    "bencana-umum": "bencana-umum",
 }
 
 CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "politik": ("pemilu", "pilkada", "kpu", "dpr", "mpr", "menteri", "presiden", "partai", "kabinet", "koalisi", "legislatif", "gubernur", "bupati"),
-    "kesehatan": ("kesehatan", "dokter", "rumah sakit", "rsud", "vaksin", "virus", "dbd", "penyakit", "pasien", "obat", "bpjs", "kemenkes", "gizi"),
-    "otomotif": ("mobil", "motor", "ev", "kendaraan", "toyota", "honda", "hyundai", "yamaha", "byd", "listrik", "otomotif", "jalan tol", "tilang"),
-    "teknologi": ("teknologi", "ai", "kecerdasan buatan", "google", "apple", "meta", "microsoft", "aplikasi", "startup", "siber", "hacker", "chip", "robot", "internet", "smartphone", "android", "iphone"),
-    "ekonomi": ("ekonomi", "inflasi", "ihsg", "saham", "rupiah", "bank", "bi ", "ojk", "pajak", "umkm", "ekspor", "impor", "harga", "investasi", "bumn", "keuangan"),
-    "olahraga": ("timnas", "pssi", "liga", "sepak bola", "gol", "badminton", "bulu tangkis", "motogp", "f1", "atlet", "pelatih", "turnamen", "juara", "pertandingan", "piala"),
-    "hiburan": ("film", "musik", "konser", "artis", "aktor", "aktris", "netflix", "drama", "lagu", "album", "bioskop", "selebritas", "k-pop"),
-    "gaya-hidup": ("wisata", "kuliner", "travel", "fashion", "resep", "kopi", "liburan", "tren", "lifestyle", "kecantikan", "parenting"),
-    "internasional": ("amerika", "china", "jepang", "eropa", "ukraine", "rusia", "gaza", "palestina", "israel", "pbb", "asean", "trump", "luar negeri", "dunia", "korea"),
-    "nasional": ("indonesia", "jakarta", "jawa", "bmkg", "polri", "tni", "bpbd", "banjir", "gempa", "cuaca", "kecelakaan", "pemprov", "kementerian", "korupsi", "kpk"),
+    "banjir": ("banjir", "banjir bandang", "banjir rob", "terendam", "tanggul jebol"),
+    "gempa-bumi": ("gempa", "gempa bumi", "magnitudo", "sesar", "epikentrum"),
+    "tanah-longsor": ("longsor", "tanah longsor", "tebing runtuh", "pergerakan tanah"),
+    "tsunami": ("tsunami", "gelombang pasang"),
+    "erupsi-gunung-api": ("erupsi", "letusan", "gunung meletus", "abu vulkanik", "lahar", "semeru", "merapi", "krakatau"),
+    "puting-beliung": ("puting beliung", "angin kencang", "angin ribut", "badai"),
+    "kebakaran-hutan": ("karhutla", "kebakaran hutan", "lahan terbakar", "asap kebakaran"),
+    "kekeringan": ("kekeringan", "krisis air", "kemarau panjang"),
+    "bencana-umum": ("bencana", "bnpb", "bpbd", "bmkg", "likuefaksi", "abrasi", "cuaca ekstrem", "mitigasi", "evakuasi"),
 }
 
 STOPWORDS_ID = {
@@ -213,38 +252,40 @@ def slugify(text: str) -> str:
     return slug or "terbaru"
 
 
-def detect_category(link: str, title: str, snippet: str, hint: str = "") -> tuple[str, str]:
-    """Mendeteksi kategori dari URL, hint feed, dan skor kata kunci Bahasa Indonesia."""
-    hint_slug = slugify(hint)
-    # 1. Cek segmen path URL (paling akurat untuk CNN/Antara/CNBC)
-    if link:
-        try:
-            segments = [s.lower() for s in urlparse(link).path.split("/") if s]
-            for seg in segments:
-                if seg in URL_CATEGORY_MAP:
-                    slug = URL_CATEGORY_MAP[seg]
-                    # Cek override kata kunci spesifik untuk politik/kesehatan/otomotif
-                    if slug in ("nasional", "gaya-hidup", "ekonomi"):
-                        kw_slug = _score_category_keywords(f"{title} {snippet}")
-                        if kw_slug in ("politik", "kesehatan", "otomotif"):
-                            return kw_slug, CATEGORY_META[kw_slug]["name"]
-                    return slug, CATEGORY_META[slug]["name"]
-        except ValueError:
-            pass
+def is_disaster_article(title: str, snippet: str = "") -> bool:
+    """Memastikan artikel berkaitan dengan bencana alam / cuaca ekstrem / BNPB / BPBD / BMKG."""
+    text = f"{title or ''} {snippet or ''}"
+    return bool(DISASTER_PATTERN.search(text))
 
-    # 2. Skor kata kunci dari judul + ringkasan
-    kw_slug = _score_category_keywords(f"{title} {snippet}")
-    if kw_slug:
+
+def detect_category(link: str, title: str, snippet: str, category_hint: str = "") -> tuple[str, str]:
+    """Menentukan jenis bencana alam berdasarkan judul & ringkasan (selaras dengan UTS main.py)."""
+    combined = f"{title or ''} {snippet or ''}".lower()
+
+    # 1. Prioritas aturan klasifikasi UTS pada judul terlebih dahulu
+    title_low = (title or "").lower()
+    for kunci, slug in DISASTER_CLASSIFICATION_RULES:
+        if re.search(rf"\b{re.escape(kunci)}\b", title_low):
+            return slug, CATEGORY_META[slug]["name"]
+
+    # 2. Cek pada judul + ringkasan
+    for kunci, slug in DISASTER_CLASSIFICATION_RULES:
+        if re.search(rf"\b{re.escape(kunci)}\b", combined):
+            return slug, CATEGORY_META[slug]["name"]
+
+    # 3. Fallback ke skor keyword atau hint
+    kw_slug = _score_category_keywords(combined)
+    if kw_slug and kw_slug in CATEGORY_META:
         return kw_slug, CATEGORY_META[kw_slug]["name"]
 
-    # 3. Fallback ke hint feed
-    if hint_slug in CATEGORY_META:
+    hint_slug = slugify(category_hint)
+    if hint_slug in CATEGORY_META and hint_slug != "terbaru":
         return hint_slug, CATEGORY_META[hint_slug]["name"]
     if hint_slug in URL_CATEGORY_MAP:
         slug = URL_CATEGORY_MAP[hint_slug]
         return slug, CATEGORY_META[slug]["name"]
 
-    return "nasional", CATEGORY_META["nasional"]["name"]
+    return "bencana-umum", CATEGORY_META["bencana-umum"]["name"]
 
 
 def _score_category_keywords(text: str) -> str | None:
@@ -299,8 +340,9 @@ def estimate_read_time(snippet: str) -> int:
 def preprocess_articles(
     raw_items: list[dict[str, Any]],
     keyword_filter: str | None = None,
+    disaster_only: bool = True,
 ) -> list[dict[str, Any]]:
-    """Membersihkan, memvalidasi, dan menghapus duplikat dari data mentah berita."""
+    """Membersihkan, memvalidasi, menyaring berita bencana alam, dan menghapus duplikat."""
     seen_urls: set[str] = set()
     seen_titles: set[str] = set()
     processed: list[dict[str, Any]] = []
@@ -320,6 +362,10 @@ def preprocess_articles(
         snippet = strip_html(item.get("content_snippet", ""))
         if not snippet:
             snippet = title
+
+        # Filter utama: hanya loloskan berita bencana alam (pengembangan langsung dari UTS)
+        if disaster_only and not is_disaster_article(title, snippet):
+            continue
 
         if kw and kw not in title.lower() and kw not in snippet.lower():
             continue
@@ -416,3 +462,48 @@ def organize_articles_by_category(items: list[dict[str, Any]]) -> list[Path]:
         save_processed_csv(rows, out_path)
         written.append(out_path)
     return written
+
+
+def save_uts_compatible_outputs(items: list[dict[str, Any]], raw_count: int = 0) -> tuple[Path, Path]:
+    """Menyimpan output/hasil_scraping.csv & output/laporan.txt sesuai format project UTS."""
+    from collections import defaultdict
+    from modules.security import sanitize_spreadsheet_cell
+
+    ensure_directories()
+    csv_path = OUTPUT_DIR / "hasil_scraping.csv"
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(
+            f,
+            fieldnames=["id", "judul", "tanggal", "kategori", "subkanal", "jenis_bencana", "url"],
+        )
+        writer.writeheader()
+        for a in items:
+            row = {
+                "id": a.get("id", ""),
+                "judul": sanitize_spreadsheet_cell(a.get("title", "")),
+                "tanggal": a.get("iso_date", "")[:16].replace("T", " "),
+                "kategori": a.get("source_name", "news"),
+                "subkanal": a.get("category_slug", "bencana-umum"),
+                "jenis_bencana": a.get("category_name", "Bencana Umum").lower(),
+                "url": sanitize_spreadsheet_cell(a.get("link", "")),
+            }
+            writer.writerow(row)
+
+    per_jenis: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for a in items:
+        per_jenis[a.get("category_name", "Bencana Umum").lower()].append(a)
+
+    laporan_path = OUTPUT_DIR / "laporan.txt"
+    with laporan_path.open("w", encoding="utf-8") as f:
+        f.write("LAPORAN BERITA BENCANA ALAM - Multi-Sumber (detik.com, CNN, Antara, CNBC)\n")
+        f.write(f"Dibuat       : {datetime.now().strftime('%Y-%m-%d %H:%M')} WIB\n")
+        f.write(f"Dipindai     : {raw_count or len(items)} artikel\n")
+        f.write(f"Berita bencana: {len(items)} artikel\n\n")
+        for jenis, rows in sorted(per_jenis.items(), key=lambda x: -len(x[1])):
+            f.write(f"== {jenis} ({len(rows)}) ==\n")
+            for r in rows:
+                tgl = r.get("iso_date", "")[:16].replace("T", " ")
+                f.write(f"- [{tgl}] {r.get('title', '')}\n  {r.get('link', '')}\n")
+            f.write("\n")
+
+    return csv_path, laporan_path

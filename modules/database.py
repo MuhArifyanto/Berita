@@ -46,11 +46,14 @@ from modules.security import (
 
 DEFAULT_ALERT_KEYWORDS = [
     ("BMKG", "log"),
+    ("BNPB", "log"),
     ("gempa", "log"),
+    ("tsunami", "log"),
     ("banjir", "log"),
-    ("inflasi", "log"),
-    ("timnas", "log"),
-    ("AI", "log"),
+    ("longsor", "log"),
+    ("erupsi", "log"),
+    ("karhutla", "log"),
+    ("puting beliung", "log"),
 ]
 
 BACKUP_RETENTION_COUNT = 5

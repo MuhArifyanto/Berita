@@ -1,14 +1,14 @@
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal, HostListener, ViewChild, ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { NewsService, Article } from '../news.service';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })
@@ -40,16 +40,15 @@ export class NavbarComponent implements OnInit {
 
   readonly navItems = [
     { label: 'Terbaru', slug: 'terbaru' },
-    { label: 'Nasional', slug: 'nasional' },
-    { label: 'Internasional', slug: 'internasional' },
-    { label: 'Ekonomi', slug: 'ekonomi' },
-    { label: 'Olahraga', slug: 'olahraga' },
-    { label: 'Hiburan', slug: 'hiburan' },
-    { label: 'Teknologi', slug: 'teknologi' },
-    { label: 'Gaya Hidup', slug: 'gaya-hidup' },
-    { label: 'Otomotif', slug: 'otomotif' },
-    { label: 'Politik', slug: 'politik' },
-    { label: 'Kesehatan', slug: 'kesehatan' },
+    { label: 'Banjir', slug: 'banjir' },
+    { label: 'Gempa Bumi', slug: 'gempa-bumi' },
+    { label: 'Tanah Longsor', slug: 'tanah-longsor' },
+    { label: 'Tsunami', slug: 'tsunami' },
+    { label: 'Erupsi Gunung', slug: 'erupsi-gunung-api' },
+    { label: 'Puting Beliung', slug: 'puting-beliung' },
+    { label: 'Karhutla', slug: 'kebakaran-hutan' },
+    { label: 'Kekeringan', slug: 'kekeringan' },
+    { label: 'Bencana Umum', slug: 'bencana-umum' },
   ];
 
   readonly searchResults = signal<Article[]>([]);
@@ -191,19 +190,16 @@ export class NavbarComponent implements OnInit {
   getCategoryColor(category: string): string {
     const map: Record<string, string> = {
       Terbaru: '#1e88e5',
-      Nasional: '#2563eb',
-      Internasional: '#7c3aed',
-      Ekonomi: '#065f46',
-      Olahraga: '#16a34a',
-      Hiburan: '#ea580c',
-      'Gaya Hidup': '#db2777',
-      Kesehatan: '#0891b2',
-      Otomotif: '#d97706',
-      Teknologi: '#0f766e',
-      Politik: '#dc2626',
-      Foto: '#6d28d9',
-      Video: '#9333ea',
+      Banjir: '#2563eb',
+      'Gempa Bumi': '#dc2626',
+      'Tanah Longsor': '#b45309',
+      Tsunami: '#0369a1',
+      'Erupsi Gunung': '#ea580c',
+      'Puting Beliung': '#4f46e5',
+      Karhutla: '#b91c1c',
+      Kekeringan: '#ca8a04',
+      'Bencana Umum': '#0f766e',
     };
-    return map[category] ?? '#1e88e5';
+    return map[category] ?? '#0f766e';
   }
 }

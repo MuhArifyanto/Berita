@@ -22,6 +22,7 @@ from modules.preprocessing import (
     organize_articles_by_category,
     preprocess_articles,
     save_processed_csv,
+    save_uts_compatible_outputs,
 )
 from modules.scraper import scrape_news
 
@@ -77,15 +78,16 @@ def _execute_pipeline_locked(
     _set_progress(0, "Memulai pipeline...", running=True, job_id=job_id, started_at=now_iso, finished_at="", last_status="running", last_error="")
 
     try:
-        # 1. Web Scraping (UTS)
-        _set_progress(1, "Mengambil berita dari feed RSS resmi...")
-        raw_items, scrape_summary = scrape_news(limit_per_source=limit_per_source, save_csv=True)
+        # 1. Web Scraping Multi-Sumber (detik.com UTS + RSS resmi)
+        _set_progress(1, "Mengambil berita dari detik.com & feed RSS resmi...")
+        raw_items, scrape_summary = scrape_news(limit_per_source=max(limit_per_source, 20), save_csv=True)
 
-        # 2. Preprocessing, Validasi & Pengorganisasian File (UTS)
-        _set_progress(2, "Membersihkan, deduplikasi & mengorganisasi CSV...")
-        processed = preprocess_articles(raw_items, keyword_filter=keyword_filter)
+        # 2. Preprocessing, Filter Bencana Alam, Validasi & Pengorganisasian File (UTS)
+        _set_progress(2, "Menyaring berita bencana alam & mengorganisasi CSV...")
+        processed = preprocess_articles(raw_items, keyword_filter=keyword_filter, disaster_only=True)
         save_processed_csv(processed, PROCESSED_CSV_PATH)
         organized_files = organize_articles_by_category(processed)
+        save_uts_compatible_outputs(processed, raw_count=len(raw_items))
 
         # 3. Simpan ke Database Relasional SQLite (Chapter 16)
         _set_progress(3, "Menyimpan artikel ke SQLite (database/project.db)...")
@@ -122,7 +124,7 @@ def _execute_pipeline_locked(
 
         if send_summary_notification:
             dispatch_notification(
-                subject="[Berita Kini Pipeline] Sinkronisasi Berita Selesai",
+                subject="[Berita Kini Bencana Alam] Sinkronisasi Selesai",
                 plain_message=summary_msg,
                 trigger_event="pipeline_complete",
                 attach_excel=False,

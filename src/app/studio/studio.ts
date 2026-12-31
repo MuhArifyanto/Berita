@@ -80,7 +80,7 @@ export class StudioComponent implements OnInit, OnDestroy {
   readonly newTitle = signal('');
   readonly newLink = signal('');
   readonly newSnippet = signal('');
-  readonly newCategory = signal('teknologi');
+  readonly newCategory = signal('banjir');
   readonly newSource = signal('Input Manual');
 
   // Custom Confirm Modal (pengganti browser confirm())

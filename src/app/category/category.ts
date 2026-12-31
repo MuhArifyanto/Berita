@@ -1,7 +1,9 @@
-import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import { NewsService, Article } from '../news.service';
 import { NavbarComponent } from '../navbar/navbar';
 
@@ -12,23 +14,22 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Terbaru',       slug: 'terbaru',       category: null },
-  { label: 'Nasional',      slug: 'nasional',      category: 'Nasional' },
-  { label: 'Internasional', slug: 'internasional', category: 'Internasional' },
-  { label: 'Ekonomi',       slug: 'ekonomi',       category: 'Ekonomi' },
-  { label: 'Olahraga',      slug: 'olahraga',      category: 'Olahraga' },
-  { label: 'Hiburan',       slug: 'hiburan',       category: 'Hiburan' },
-  { label: 'Teknologi',     slug: 'teknologi',     category: 'Teknologi' },
-  { label: 'Gaya Hidup',    slug: 'gaya-hidup',    category: 'Gaya Hidup' },
-  { label: 'Otomotif',      slug: 'otomotif',      category: 'Otomotif' },
-  { label: 'Politik',       slug: 'politik',       category: 'Politik' },
-  { label: 'Kesehatan',     slug: 'kesehatan',     category: 'Kesehatan' },
+  { label: 'Terbaru',       slug: 'terbaru',           category: null },
+  { label: 'Banjir',        slug: 'banjir',            category: 'Banjir' },
+  { label: 'Gempa Bumi',    slug: 'gempa-bumi',        category: 'Gempa Bumi' },
+  { label: 'Tanah Longsor', slug: 'tanah-longsor',     category: 'Tanah Longsor' },
+  { label: 'Tsunami',       slug: 'tsunami',           category: 'Tsunami' },
+  { label: 'Erupsi Gunung', slug: 'erupsi-gunung-api', category: 'Erupsi Gunung' },
+  { label: 'Puting Beliung', slug: 'puting-beliung',   category: 'Puting Beliung' },
+  { label: 'Karhutla',      slug: 'kebakaran-hutan',   category: 'Karhutla' },
+  { label: 'Kekeringan',    slug: 'kekeringan',        category: 'Kekeringan' },
+  { label: 'Bencana Umum',  slug: 'bencana-umum',      category: 'Bencana Umum' },
 ];
 
 @Component({
   selector: 'app-category',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [CommonModule, RouterLink, NavbarComponent],
   templateUrl: './category.html',
   styleUrl: './category.css',
 })
@@ -36,6 +37,7 @@ export class CategoryComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly newsService = inject(NewsService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 
   readonly currentSlug = signal('terbaru');
@@ -85,31 +87,52 @@ export class CategoryComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug') ?? 'terbaru';
-      this.currentSlug.set(slug);
-      this.currentPage.set(1);
-      this.searchQuery.set('');
-      this.fetchNews(slug);
-      if (isPlatformBrowser(this.platformId)) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
+    this.route.paramMap
+      .pipe(
+        tap((params) => {
+          const slug = params.get('slug') ?? 'terbaru';
+          this.currentSlug.set(slug);
+          this.currentPage.set(1);
+          this.searchQuery.set('');
+          this.loading.set(true);
+          this.error.set(null);
+          if (isPlatformBrowser(this.platformId)) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }),
+        switchMap((params) => {
+          const slug = params.get('slug') ?? 'terbaru';
+          return this.newsService.getNewsByCategory(slug).pipe(
+            catchError(() => {
+              this.error.set('Gagal memuat berita kategori ini.');
+              return of([] as Article[]);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((data) => {
+        this.allArticles.set(data);
+        this.loading.set(false);
+      });
   }
 
   fetchNews(slug: string): void {
     this.loading.set(true);
     this.error.set(null);
-    this.newsService.getNewsByCategory(slug).subscribe({
-      next: (data) => {
-        this.allArticles.set(data);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.error.set('Gagal memuat berita kategori ini.');
-        this.loading.set(false);
-      }
-    });
+    this.newsService
+      .getNewsByCategory(slug)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.allArticles.set(data);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set('Gagal memuat berita kategori ini.');
+          this.loading.set(false);
+        },
+      });
   }
 
   onSearch(ev: Event): void {
@@ -136,21 +159,18 @@ export class CategoryComponent implements OnInit {
 
   getCategoryColor(category: string): string {
     const map: Record<string, string> = {
-      Terbaru:        '#1e88e5',
-      Nasional:       '#2563eb',
-      Internasional:  '#7c3aed',
-      Ekonomi:        '#065f46',
-      Olahraga:       '#16a34a',
-      Hiburan:        '#ea580c',
-      'Gaya Hidup':   '#db2777',
-      Kesehatan:      '#0891b2',
-      Otomotif:       '#d97706',
-      Teknologi:      '#0f766e',
-      Politik:        '#dc2626',
-      Foto:           '#6d28d9',
-      Video:          '#9333ea',
+      Terbaru:         '#1e88e5',
+      Banjir:          '#2563eb',
+      'Gempa Bumi':    '#dc2626',
+      'Tanah Longsor': '#b45309',
+      Tsunami:         '#0369a1',
+      'Erupsi Gunung': '#ea580c',
+      'Puting Beliung': '#4f46e5',
+      Karhutla:        '#b91c1c',
+      Kekeringan:      '#ca8a04',
+      'Bencana Umum':  '#0f766e',
     };
-    return map[category] ?? '#1e88e5';
+    return map[category] ?? '#0f766e';
   }
 
   handleImageError(event: Event): void {
@@ -162,17 +182,16 @@ export class CategoryComponent implements OnInit {
 
   getCategoryEmoji(slug: string): string {
     const map: Record<string, string> = {
-      terbaru:       '🔥',
-      nasional:      '🇮🇩',
-      internasional: '🌍',
-      ekonomi:       '📈',
-      olahraga:      '⚽',
-      hiburan:       '🎬',
-      teknologi:     '💻',
-      'gaya-hidup':  '✨',
-      otomotif:      '🚗',
-      politik:       '🏛️',
-      kesehatan:     '🏥',
+      terbaru:             '🚨',
+      banjir:              '🌊',
+      'gempa-bumi':        '🌋',
+      'tanah-longsor':     '⛰️',
+      tsunami:             '🌊',
+      'erupsi-gunung-api': '🌋',
+      'puting-beliung':    '🌪️',
+      'kebakaran-hutan':   '🔥',
+      kekeringan:          '☀️',
+      'bencana-umum':      '🛡️',
     };
     return map[slug] ?? '📰';
   }

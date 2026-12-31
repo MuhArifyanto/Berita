@@ -1,159 +1,165 @@
 ======================================================================
-Waktu     : 2026-12-29 21:50:32
+Waktu     : 2026-12-31 13:29:31
 File      : sample_01.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
-OCR Conf  : 90.0% (65 kata)
-Headline  : Peringatan Dini Cuaca Ekstrem Jabodetabek
+OCR Conf  : 89.8% (68 kata)
+Headline  : Peringatan Dini Cuaca Ekstrem & Banjir Lokal
 Kategori  : Nasional | Sentimen: Negatif
-Keywords  : cuaca ekstrem, bmkg, jabodetabek, hujan lebat, siaga
+Keywords  : cuaca ekstrem, banjir lokal, bmkg, peringatan dini, siaga
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
-Peringatan Dini Cuaca Ekstrem Jabodetabek
+Peringatan Dini Cuaca Ekstrem & Banjir Lokal
 BMKG memprakirakan hujan lebat disertai petir dan angin kencang
 di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam.
-Masyarakat diimbau waspada potensi banjir lokal serta kemacetan.
+Masyarakat diimbau waspada potensi banjir lokal serta genangan air.
 BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
 CURAH HUJAN KEC. ANGIN STATUS
 85 mm/hari 45 km/jam SIAGA
-Sumber Simulasi Demo: BMKG & Berita Kini | Sample 01 (Infografis Peringatan)
+Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
 --- TEKS GEMINI VLM / LLM ---
-BMKG NASIONAL
-Peringatan Dini Cuaca Ekstrem Jabodetabek
-BMKG memprakirakan hujan lebat disertai petir dan angin kencang di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam. Masyarakat diimbau waspada potensi banjir lokal serta kemacetan. BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
+BMKG CUACA EKST
+Peringatan Dini Cuaca Ekstrem & Banjir Lokal
+BMKG memprakirakan hujan lebat disertai petir dan angin kencang
+di wilayah Jakarta, Bekasi, Depok, dan Bogor pada sore hingga malam.
+Masyarakat diimbau waspada potensi banjir lokal serta genangan air.
+BPBD telah menyiagakan posko darurat di sejumlah titik rawan.
 CURAH HUJAN
 85 mm/hari
 KEC. ANGIN
 45 km/jam
 STATUS
 SIAGA
-Sumber Simulasi Demo: BMKG & Berita Kini | Sample 01 (Infografis Peringatan)
+Sumber Simulasi Demo: BMKG & BPBD | Sample 01 (Infografis Peringatan Dini)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-BMKG mengeluarkan peringatan dini cuaca ekstrem berupa hujan lebat dan angin kencang di wilayah Jabodetabek. Status siaga ditetapkan dengan curah hujan mencapai 85 mm/hari dan kecepatan angin 45 km/jam, sehingga masyarakat diimbau waspada terhadap potensi banjir.
-VLM berhasil mengenali label badge "BMKG NASIONAL" di bagian atas serta menyusun struktur layout dengan jauh lebih akurat dibandingkan OCR lokal yang melewatkan teks badge tersebut dan mengalami kesalahan baca di awal baris.
+BMKG mengeluarkan peringatan dini cuaca ekstrem berupa hujan lebat dan angin kencang untuk wilayah Jabodetabek. Status siaga ditetapkan dengan curah hujan mencapai 85 mm/hari dan kecepatan angin 45 km/jam.
+VLM membaca label kategori di tombol atas secara akurat (meski terpotong sedikit), sedangkan OCR lokal gagal membaca teks awal 'BMKG CUACA EKST' dan menganggapnya sebagai 'Nee...'. VLM juga menyusun tata letak kotak data secara lebih terstruktur.
 
 ======================================================================
-Waktu     : 2026-12-29 21:50:37
+Waktu     : 2026-12-31 13:29:36
 File      : sample_02.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
-OCR Conf  : 90.9% (59 kata)
-Headline  : Inflasi Indonesia Terkendali di Tahun 2026
-Kategori  : Ekonomi | Sentimen: Positif
-Keywords  : inflasi, bank indonesia, ekonomi digital, suku bunga, kurs usd, rupiah
+OCR Conf  : 90.9% (62 kata)
+Headline  : Laporan Dampak Gempa Trenggalek Jawa Timur
+Kategori  : Nasional | Sentimen: Negatif
+Keywords  : gempa, trenggalek, bmkg, magnitudo, tsunami
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
-Inflasi Indonesia Terkendali di Tahun 2026
-Bank Indonesia mencatat laju inflasi tahunan tetap stabil dalam
-sasaran target berkat pasokan pangan nasional yang membaik.
-Pertumbuhan ekonomi digital dan ekspor produk manufaktur turut
-menopang penguatan rupiah terhadap dolar Amerika Serikat.
-INFLASI YoY SUKU BUNGA KURS USD
-2,45% 5,75% Rp15.420
-Sumber Simulasi Demo: Berita Ekonomi | Sample 02 (Statistik & Angka)
+Laporan Dampak Gempa Trenggalek Jawa Timur
+BMKG mencatat gempa bumi tektonik berkekuatan magnitudo 6,4
+yang mengguncang Trenggalek dan terasa hingga Yogyakarta serta Bali.
+Deformasi lempeng samudera menjadi pemicu utama getaran tersebut.
+BPBD melaporkan sejumlah bangunan dan fasilitas umum rusak ringan.
+MAGNITUDO RUMAH RUSAK TSUNAMI
+M 6,4 13 Unit TIDAK
+Sumber Simulasi Demo: BMKG & detik.com | Sample 02 (Statistik Gempa Bumi)
 --- TEKS GEMINI VLM / LLM ---
-EKONOMI DIGITAL
-Inflasi Indonesia Terkendali di Tahun 2026
-Bank Indonesia mencatat laju inflasi tahunan tetap stabil dalam sasaran target berkat pasokan pangan nasional yang membaik. Pertumbuhan ekonomi digital dan ekspor produk manufaktur turut menopang penguatan rupiah terhadap dolar Amerika Serikat.
-INFLASI YoY
-2,45%
-SUKU BUNGA
-5,75%
-KURS USD
-Rp15.420
-Sumber Simulasi Demo: Berita Ekonomi | Sample 02 (Statistik & Angka)
+GEMPA BUMI BMKG
+Laporan Dampak Gempa Trenggalek Jawa Timur
+BMKG mencatat gempa bumi tektonik berkekuatan magnitudo 6,4
+yang mengguncang Trenggalek dan terasa hingga Yogyakarta serta Bali.
+Deformasi lempeng samudera menjadi pemicu utama getaran tersebut.
+BPBD melaporkan sejumlah bangunan dan fasilitas umum rusak ringan.
+MAGNITUDO
+M 6,4
+RUMAH RUSAK
+13 Unit
+TSUNAMI
+TIDAK
+Sumber Simulasi Demo: BMKG & detik.com | Sample 02 (Statistik Gempa Bumi)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Bank Indonesia mencatat laju inflasi tahunan tetap stabil di angka 2,45% berkat perbaikan pasokan pangan nasional. Ekonomi digital dan ekspor manufaktur turut mendukung penguatan rupiah terhadap dolar AS.
-Hasil OCR lokal mengalami galat pada baris pertama dengan teks 'Nee...' yang tidak ada pada gambar, sedangkan VLM berhasil mendeteksi kategori 'EKONOMI DIGITAL' dengan akurat serta menyusun struktur teks secara runtut.
+Gempa bumi tektonik bermagnitudo 6,4 mengguncang Trenggalek dan berdampak pada kerusakan ringan 13 unit rumah. Gempa ini juga dirasakan hingga Yogyakarta dan Bali tanpa memicu tsunami.
+VLM berhasil menangkap tata letak visual dengan akurat, termasuk label kategori 'GEMPA BUMI BMKG' dan struktur kotak statistik di bawah, sementara OCR lokal melewatkan label kategori dan mengalami kesalahan tata letak.
 
 ======================================================================
-Waktu     : 2026-12-29 21:50:44
+Waktu     : 2026-12-31 13:29:44
 File      : sample_03.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
-OCR Conf  : 90.6% (58 kata)
-Headline  : Adopsi Kecerdasan Buatan di Kampus Indonesia
-Kategori  : Teknologi | Sentimen: Positif
-Keywords  : kecerdasan buatan, teknik informatika, vlm, ocr, python, riset data
+OCR Conf  : 90.5% (67 kata)
+Headline  : Aktivitas Erupsi Gunung Semeru Lumajang
+Kategori  : Nasional | Sentimen: Negatif
+Keywords  : erupsi, gunung semeru, abu vulkanik, bencana, pvembg
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
-Adopsi Kecerdasan Buatan di Kampus Indonesia
-Mahasiswa Teknik Informatika semakin aktif memanfaatkan teknologi
-OCR, Vision-Language Model, dan otomasi Python untuk riset data.
-Integrasi Google Sheets, Excel OpenPyXL, serta SQLite mempercepat
-pengolahan informasi berita publik secara akurat dan terstruktur.
-AKURASI VLM PROYEK AKTIF EFISIENSI
-98,4% 142 Tim +64%
-Sumber Simulasi Demo: Berita Teknologi | Sample 03 (Infografis Al)
+Aktivitas Erupsi Gunung Semeru Lumajang
+Gunung Semeru tercatat mengalami erupsi berulang sejak pagi hari
+dengan tinggi kolom abu vulkanik mencapai 1.100 meter di atas puncak.
+Warga diminta menjauhi zona bahaya di sepanjang aliran lahar dingin
+dan menggunakan masker untuk mengantisipasi dampak abu vulkanik.
+ERUPSI HARI INI KOLOM ABU RADIUS AMAN
+4 Kali 1.100 m 5km
+Sumber Simulasi Demo: PVMBG & BNPB | Sample 03 (Infografis Vulkanik}
 --- TEKS GEMINI VLM / LLM ---
-TEKNOLOGI & AI Adopsi Kecerdasan Buatan di Kampus Indonesia Mahasiswa Teknik Informatika semakin aktif memanfaatkan teknologi OCR, Vision-Language Model, dan otomasi Python untuk riset data. Integrasi Google Sheets, Excel OpenPyXL, serta SQLite mempercepat pengolahan informasi berita publik secara akurat dan terstruktur. AKURASI VLM 98,4% PROYEK AKTIF 142 Tim EFISIENSI +64% Sumber Simulasi Demo: Berita Teknologi | Sample 03 (Infografis AI)
+ERUPSI GUNUNG AR
+Aktivitas Erupsi Gunung Semeru Lumajang
+Gunung Semeru tercatat mengalami erupsi berulang sejak pagi hari dengan tinggi kolom abu vulkanik mencapai 1.100 meter di atas puncak. Warga diminta menjauhi zona bahaya di sepanjang aliran lahar dingin dan menggunakan masker untuk mengantisipasi dampak abu vulkanik.
+ERUPSI HARI INI 4 Kali
+KOLOM ABU 1.100 m
+RADIUS AMAN 5 km
+Sumber Simulasi Demo: PVMBG & BNPB | Sample 03 (Infografis Vulkanik)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Mahasiswa Teknik Informatika di Indonesia kini semakin aktif memanfaatkan teknologi berbasis AI seperti OCR, Vision-Language Model, dan Python untuk riset data publik. Integrasi berbagai perangkat lunak modern terbukti mampu meningkatkan efisiensi dan keakuratan pengolahan informasi secara signifikan.
-Hasil VLM jauh lebih akurat dan terstruktur dibandingkan OCR lokal yang mengalami salt-and-pepper noise pada awal kalimat dan gagal mempertahankan format tata letak blok statistik.
+Gunung Semeru mengalami erupsi berulang sejak pagi dengan tinggi kolom abu mencapai 1.100 meter. Warga diimbau menjauhi zona bahaya aliran lahar dingin dan memakai masker untuk menghindari abu vulkanik.
+VLM berhasil membaca teks terpotong di banner atas ('ERUPSI GUNUNG AR') serta menangkap tata letak kartu statistik dengan jauh lebih akurat dibandingkan OCR lokal yang mengalami misparsing pada bagian label kartu statistik dan spasi jarak.
 
 ======================================================================
-Waktu     : 2026-12-29 21:50:50
+Waktu     : 2026-12-31 13:29:55
 File      : sample_04.png
-Mode      : hybrid_compare | Model AI: gemini-3.1-flash-lite
-OCR Conf  : 90.8% (60 kata)
-Headline  : Timnas Indonesia Fokus Persiapan Turnamen Asia
-Kategori  : Olahraga | Sentimen: Positif
-Keywords  : timnas indonesia, sepak bola, latihan, turnamen asia, uji coba, gbk
+Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
+OCR Conf  : 90.4% (68 kata)
+Headline  : Siaga Longsor Kawasan Pegunungan & Perbukitan
+Kategori  : Nasional | Sentimen: Negatif
+Keywords  : tanah longsor, evakuasi, bpbd, curah hujan, bencana alam
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
-Timnas Indonesia Fokus Persiapan Turnamen Asia
-Skuad Garuda menjalani pemusatan latihan intensif di Jakarta
-dengan penekanan pada strategi transisi cepat dan penyelesaian akhir.
-Pelatih mengapresiasi semangat pemain muda yang tampil konsisten
-dalam laga uji coba internasional pekan ini di Stadion GBK.
-SKOR UJI COBA PENGUASAAN PENONTON
-3-1 58% 62.500
-Sumber Simulasi Demo: Berita Olahraga | Sample 04 (Ringkasan Pertandingan)
+Siaga Longsor Kawasan Pegunungan & Perbukitan
+Curah hujan tinggi memicu tanah longsor yang menutup akses jalan
+penghubung antarwilayah serta membahayakan area permukiman lereng.
+Tim gabungan BPBD, TNI, dan Polri mengerahkan alat berat evakuasi
+dan mengimbau warga segera melapor bila muncul retakan tanah baru.
+TITIK RAWAN JALUR TUTUP POSKO AKTIF
+18 Lokasi 2 Ruas 6 Pos
+Sumber Simulasi Demo: BPBD & BNPB | Sample 04 (Ringkasan Evakuasi Longsor)
 --- TEKS GEMINI VLM / LLM ---
-OLAHRAGA
-Timnas Indonesia Fokus Persiapan Turnamen Asia
-Skuad Garuda menjalani pemusatan latihan intensif di Jakarta
-dengan penekanan pada strategi transisi cepat dan penyelesaian akhir.
-Pelatih mengapresiasi semangat pemain muda yang tampil konsisten
-dalam laga uji coba internasional pekan ini di Stadion GBK.
-SKOR UJI COBA
-3 - 1
-PENGUASAAN
-58%
-PENONTON
-62.500
-Sumber Simulasi Demo: Berita Olahraga | Sample 04 (Ringkasan Pertandingan)
+TANAH LONGSOR
+Siaga Longsor Kawasan Pegunungan & Perbukitan
+Curah hujan tinggi memicu tanah longsor yang menutup akses jalan penghubung antarwilayah serta membahayakan area permukiman lereng. Tim gabungan BPBD, TNI, dan Polri mengerahkan alat berat evakuasi dan mengimbau warga segera melapor bila muncul retakan tanah baru.
+TITIK RAWAN
+18 Lokasi
+JALUR TUTUP
+2 Ruas
+POSKO AKTIF
+6 Pos
+Sumber Simulasi Demo: BPBD & BNPB | Sample 04 (Ringkasan Evakuasi Longsor)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Timnas Indonesia sedang menjalani pemusatan latihan intensif di Jakarta untuk mempersiapkan diri menghadapi turnamen Asia. Fokus latihan mencakup strategi transisi cepat dan penyelesaian akhir, dengan performa positif dari para pemain muda dalam laga uji coba di Stadion GBK.
-VLM memberikan hasil yang jauh lebih akurat dalam mempertahankan tata letak (layout) dan struktur data dibandingkan OCR lokal yang menggabungkan baris teks secara berantakan.
+Curah hujan tinggi memicu tanah longsor di kawasan pegunungan dan perbukitan yang menutup akses jalan antarwilayah. Tim gabungan mengerahkan alat berat untuk evakuasi dan mendirikan 6 posko aktif.
+OCR lokal mengalami kegagalan membaca label kategori utama di awal gambar ('TANAH LONGSOR') dan menghasilkan artefak 'Nee...'. VLM jauh lebih akurat dalam mendeteksi elemen teks secara keseluruhan.
 
 ======================================================================
-Waktu     : 2026-12-29 21:50:56
+Waktu     : 2026-12-31 13:30:02
 File      : sample_05.png
 Mode      : hybrid_compare | Model AI: gemini-3.5-flash-lite
-OCR Conf  : 90.9% (62 kata)
-Headline  : Tips Menjaga Imunitas di Musim Pancaroba
-Kategori  : Kesehatan | Sentimen: Positif
-Keywords  : imunitas, pancaroba, kemenkes, kesehatan, tidur, olahraga
+OCR Conf  : 88.6% (65 kata)
+Headline  : Panduan Mitigasi Bencana Alam BNPB 2026
+Kategori  : Nasional | Sentimen: Netral
+Keywords  : mitigasi bencana, bnpb, karhutla, banjir, tas siaga
 --- TEKS OCR LOKAL (TESSERACT) ---
 Nee...
-Tips Menjaga Imunitas di Musim Pancaroba
-Kementerian Kesehatan menyarankan masyarakat menjaga kualitas tidur,
-memperbanyak konsumsi air putih, sayur, dan buah bervitamin C.
-Olahraga ringan minimal 30 menit per hari terbukti menurunkan risiko
-infeksi saluran pernapasan dan kelelahan selama perubahan cuaca.
-AIR MINUM DURASI TIDUR OLAHRAGA
-2 Liter 7-8 Jam 30 mnt/hr
-Sumber Simulasi Demo: Berita Kesehatan | Sample 05 (Edukasi Publik)
+Panduan Mitigasi Bencana Alam BNPB 2026
+BNPB mendorong kesiapsiagaan daerah menghadapi risiko banjir,
+angin puting beliung, kekeringan, serta kebakaran hutan dan lahan.
+Siapkan tas siaga bencana berisi air minum, obat, senter, dan dokumen
+penting serta pantau peringatan dini resmi BMKG dan BPBD setempat.
+HOTSPOT KARHUTLA AIR BERSIH EVAKUASI
+24 Titik 3 Liter 112 /BPBD
+Sumber Simulasi Demo: BNPB | Sample 05 (Edukasi Mitigasi Bencana)
 --- TEKS GEMINI VLM / LLM ---
-KESEHATAN
-Tips Menjaga Imunitas di Musim Pancaroba
-Kementerian Kesehatan menyarankan masyarakat menjaga kualitas tidur, memperbanyak konsumsi air putih, sayur, dan buah bervitamin C. Olahraga ringan minimal 30 menit per hari terbukti menurunkan risiko infeksi saluran pernapasan dan kelelahan selama perubahan cuaca.
-AIR MINUM
-2 Liter
-DURASI TIDUR
-7-8 Jam
-OLAHRAGA
-30 mnt/hr
-Sumber Simulasi Demo: Berita Kesehatan | Sample 05 (Edukasi Publik)
+KARHUTLA & BANJIR
+Panduan Mitigasi Bencana Alam BNPB 2026
+BNPB mendorong kesiapsiagaan daerah menghadapi risiko banjir, angin puting beliung, kekeringan, serta kebakaran hutan dan lahan. Siapkan tas siaga bencana berisi air minum, obat, senter, dan dokumen penting serta pantau peringatan dini resmi BMKG dan BPBD setempat.
+HOTSPOT KARHUTLA 24 Titik
+AIR BERSIH 3 Liter
+EVAKUASI 112 / BPBD
+Sumber Simulasi Demo: BNPB | Sample 05 (Edukasi Mitigasi Bencana)
 --- RINGKASAN & CATATAN PERBANDINGAN ---
-Kementerian Kesehatan memberikan panduan menjaga kesehatan saat musim pancaroba melalui konsumsi air putih, buah, dan sayur, menjaga kualitas tidur 7-8 jam, serta olahraga ringan 30 menit per hari guna mencegah risiko infeksi saluran pernapasan.
-Hasil OCR lokal gagal mendeteksi teks 'KESEHATAN' pada badge hijau di bagian atas serta salah mengenali beberapa bagian kata sambung, sedangkan VLM berhasil membaca seluruh isi infografis secara utuh dan terstruktur dengan sangat akurat.
+BNPB merilis panduan mitigasi bencana alam untuk meningkatkan kesiapsiagaan daerah menghadapi risiko banjir, angin puting beliung, kekeringan, dan karhutla. Masyarakat diimbau menyiapkan tas siaga bencana serta memantau peringatan dini resmi dari BMKG dan BPBD.
+Hasil OCR lokal mengalami galat di bagian tajuk kategori (terbaca 'Nee...') dan tata letak kotak informasi statistik bawah yang terpotong. VLM jauh lebih akurat mengenali teks badge hijau dan menyusun struktur kotak metrik dengan tepat.
 
